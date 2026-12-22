@@ -18,30 +18,43 @@ const U = (() => {
   }
   /** An independent stream, so adding a roll in one system cannot shift another.
    *  @param {number|string} seed @returns {Rng} */
-  function stream(seed) { return { rng: typeof seed === 'string' ? hash(seed) : seed >>> 0 }; }
+  function stream(seed) {
+    return { rng: typeof seed === 'string' ? hash(seed) : seed >>> 0 };
+  }
   /** @param {Rng} r @returns {number} float in [0, 1) */
   function rnd(r) {
-    r.rng = (r.rng + 0x6D2B79F5) >>> 0;
+    r.rng = (r.rng + 0x6d2b79f5) >>> 0;
     let t = r.rng;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
   /** @param {Rng} r @param {number} a @param {number} b @returns {number} integer in [a, b] */
-  function int(r, a, b) { return a + Math.floor(rnd(r) * (b - a + 1)); }
+  function int(r, a, b) {
+    return a + Math.floor(rnd(r) * (b - a + 1));
+  }
   /** @param {Rng} r @param {number} a @param {number} b @returns {number} */
-  function range(r, a, b) { return a + rnd(r) * (b - a); }
+  function range(r, a, b) {
+    return a + rnd(r) * (b - a);
+  }
   /** @param {Rng} r @param {number} p @returns {boolean} */
-  function chance(r, p) { return rnd(r) < p; }
+  function chance(r, p) {
+    return rnd(r) < p;
+  }
   /** @template T @param {Rng} r @param {readonly T[]} arr @returns {T} */
-  function pick(r, arr) { return arr[Math.floor(rnd(r) * arr.length)]; }
+  function pick(r, arr) {
+    return arr[Math.floor(rnd(r) * arr.length)];
+  }
   /** @template T @param {Rng} r @param {readonly T[]} arr @param {(t: T) => number} weight @returns {T | null} */
   function weighted(r, arr, weight) {
     let total = 0;
     for (const it of arr) total += Math.max(0, weight(it));
     if (total <= 0) return null;
     let roll = rnd(r) * total;
-    for (const it of arr) { roll -= Math.max(0, weight(it)); if (roll < 0) return it; }
+    for (const it of arr) {
+      roll -= Math.max(0, weight(it));
+      if (roll < 0) return it;
+    }
     return arr[arr.length - 1];
   }
   /** @template T @param {Rng} r @param {readonly T[]} arr @returns {T[]} */
@@ -49,36 +62,51 @@ const U = (() => {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(rnd(r) * (i + 1));
-      const t = a[i]; a[i] = a[j]; a[j] = t;
+      const t = a[i];
+      a[i] = a[j];
+      a[j] = t;
     }
     return a;
   }
 
   // ---- math ----
   /** @param {number} v @param {number} lo @param {number} hi @returns {number} */
-  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
   /** @param {number} a @param {number} b @param {number} t @returns {number} */
-  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
   /** @param {{x: number, y: number}} a @param {{x: number, y: number}} b @returns {number} */
-  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function dist(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
 
   // ---- text ----
   /** @param {number} n @returns {string} */
   function fmt(n) {
     n = Math.round(n);
-    const s = n < 0 ? '-' : ''; n = Math.abs(n);
+    const s = n < 0 ? '-' : '';
+    n = Math.abs(n);
     if (n >= 1e6) return s + (n / 1e6).toFixed(2) + 'M';
     if (n >= 1e5) return s + (n / 1e3).toFixed(0) + 'k';
     if (n >= 1e4) return s + (n / 1e3).toFixed(1) + 'k';
     return s + (n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n));
   }
   /** @param {number} n @returns {string} */
-  function pct(n) { return (n > 0 ? '+' : '') + Math.round(n * 100) + '%'; }
+  function pct(n) {
+    return (n > 0 ? '+' : '') + Math.round(n * 100) + '%';
+  }
   /** Replace {KEY} tokens. Unknown tokens vanish rather than leak braces.
    *  @param {string} text @param {Record<string, string | undefined>} vars @returns {string} */
-  function fill(text, vars) { return text.replace(/\{([A-Z]+)\}/g, (_, k) => vars[k] ?? ''); }
+  function fill(text, vars) {
+    return text.replace(/\{([A-Z]+)\}/g, (_, k) => vars[k] ?? '');
+  }
   /** @param {number} n @param {string} one @param {string} [many] @returns {string} */
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
+  function plural(n, one, many) {
+    return n + ' ' + (n === 1 ? one : many || one + 's');
+  }
 
   // ---- lanes ----
   /** Dijkstra over the lane graph. Cost is distance, so paths are the ones a
@@ -89,21 +117,25 @@ const U = (() => {
   function route(systems, from, to, open) {
     if (from === to) return [from];
     const n = systems.length;
-    const cost = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1);
+    const cost = new Float64Array(n).fill(Infinity),
+      prev = new Int32Array(n).fill(-1);
     /** @type {number[]} binary heap of system ids keyed by cost */
     const heap = [from];
     cost[from] = 0;
     const done = new Uint8Array(n);
     while (heap.length) {
-      const cur = heap[0], last = /** @type {number} */ (heap.pop());
-      if (heap.length) { // sift down
+      const cur = heap[0],
+        last = /** @type {number} */ (heap.pop());
+      if (heap.length) {
+        // sift down
         let i = 0;
         for (;;) {
           let c = 2 * i + 1;
           if (c >= heap.length) break;
           if (c + 1 < heap.length && cost[heap[c + 1]] < cost[heap[c]]) c++;
           if (cost[heap[c]] >= cost[last]) break;
-          heap[i] = heap[c]; i = c;
+          heap[i] = heap[c];
+          i = c;
         }
         heap[i] = last;
       }
@@ -116,12 +148,14 @@ const U = (() => {
         if (nb !== to && open && !open(systems[nb])) continue;
         const c = cost[cur] + dist(s, systems[nb]);
         if (c < cost[nb]) {
-          cost[nb] = c; prev[nb] = cur;
+          cost[nb] = c;
+          prev[nb] = cur;
           let i = heap.push(nb) - 1; // sift up
           while (i > 0) {
             const p = (i - 1) >> 1;
             if (cost[heap[p]] <= c) break;
-            heap[i] = heap[p]; i = p;
+            heap[i] = heap[p];
+            i = p;
           }
           heap[i] = nb;
         }
@@ -129,7 +163,10 @@ const U = (() => {
     }
     if (prev[to] < 0) return null;
     const path = [to];
-    for (let p = to; p !== from;) { p = prev[p]; path.push(p); }
+    for (let p = to; p !== from;) {
+      p = prev[p];
+      path.push(p);
+    }
     return path.reverse();
   }
   /** Lane hops from one or more sources to everywhere.
@@ -139,10 +176,33 @@ const U = (() => {
     const q = sources.slice();
     for (const s of q) d[s] = 0;
     for (let i = 0; i < q.length; i++) {
-      for (const nb of systems[q[i]].links) if (d[nb] < 0 && (!open || open(systems[nb]))) { d[nb] = d[q[i]] + 1; q.push(nb); }
+      for (const nb of systems[q[i]].links)
+        if (d[nb] < 0 && (!open || open(systems[nb]))) {
+          d[nb] = d[q[i]] + 1;
+          q.push(nb);
+        }
     }
     return d;
   }
 
-  return { hash, stream, rnd, int, range, chance, pick, weighted, shuffle, clamp, lerp, dist, fmt, pct, fill, plural, route, hops };
+  return {
+    hash,
+    stream,
+    rnd,
+    int,
+    range,
+    chance,
+    pick,
+    weighted,
+    shuffle,
+    clamp,
+    lerp,
+    dist,
+    fmt,
+    pct,
+    fill,
+    plural,
+    route,
+    hops,
+  };
 })();

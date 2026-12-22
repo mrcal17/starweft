@@ -16,7 +16,13 @@ const News = (() => {
     const i = U.int(s, 0, pool.length - 1);
     let text = U.fill(pool[i], vars);
     for (let n = 1; n < pool.length && s.news.some(o => o.text === text); n++) text = U.fill(pool[(i + n) % pool.length], vars); // nothing twice while it is still on the page
-    add(s, key === 'silent' || key === 'recovered' ? 'fray' : key === 'raid' || key === 'patrolWin' ? 'world' : 'people', tone, text, sys);
+    add(
+      s,
+      key === 'silent' || key === 'recovered' ? 'fray' : key === 'raid' || key === 'patrolWin' ? 'world' : 'people',
+      tone,
+      text,
+      sys,
+    );
   }
   return { add, say };
 })();
