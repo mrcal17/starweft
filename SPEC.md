@@ -249,6 +249,9 @@ Pressure and conditions multiply the score. The multiplier never falls below 0.3
 - The last tab to open the run plays it. Any other tab stops and saves nothing.
 - If the browser refuses to save, the game says so, in the menu too, and keeps the run
   for as long as the tab is open.
+- A run can be saved to a file from the menu, and opened from the title page of any
+  browser. Opening one asks before it replaces a run in progress. A file that is
+  damaged, or holds anything but plain words and known ids, is refused.
 - The **Chronicle** keeps the last 24 finished runs, up to 60 creatures, the endings
   and fragments you have seen, and daily bests. It gives no power to later runs.
 - A **galaxy code** rebuilds the same galaxy and rules. It holds the seed, mode,
@@ -260,11 +263,13 @@ Pressure and conditions multiply the score. The multiplier never falls below 0.3
 
 The map has three depths: galaxy, system and world. Four layers can be laid over it:
 prices, the Fray, who runs it, and danger. Contracts, the Astrolabe and the Codex are
-sheets over the map. Below 760 pixels wide the layout changes for a phone.
+sheets over the map. The layout changes when less text fits across the window: at 100%
+the phone layout begins below 760 pixels, and at 200% below 1,520.
 
-Settings: music volume, sound volume, text size from 85% to 140%, moving scenery,
-stronger contrast, and pausing when a ship you sent arrives. Moving scenery starts
-off if the system asks for reduced motion.
+Settings: music volume, sound volume, text size from 85% to 200%, moving scenery,
+stronger contrast, captions for sounds, and pausing when a ship you sent arrives.
+Moving scenery starts off if the system asks for reduced motion. On a phone, text stops
+growing at about 140%, which is all the width can hold.
 
 What the code has for keyboard and screen readers:
 
@@ -336,42 +341,60 @@ alone." "Leave enough for the return." "A route is a promise made physical."
 
 ## 15. Known gaps and not done
 
-- There is no save export or import, no second save slot and no save migration. A
-  save that fails its checks is not opened. The game says so and keeps it in the
-  browser, but offers no way to get it back.
+- There is no second save slot and no save migration. A save in the browser that fails
+  its checks is not opened. The game says so and keeps it, but offers no way to get it
+  back.
 - There is no online scoreboard. Daily scores stay in one browser.
-- Keys cannot be changed. Sounds have no captions. There is no colour-blind mode.
+- Keys cannot be changed. There is no colour-blind mode.
 - Stars and ships on the map cannot be focused one by one. Keyboard and screen-reader
   players use the lists instead.
 - Text is English only.
+- The travel risk shown is close to what happens on dangerous routes, but too low on
+  quiet ones: in 1,166 scripted trips, those shown at about 20% were stopped 34% of the
+  time. It counts the pirates where they are now, and they move while you fly.
+- A standing loop of ore inside the home system earns very little.
+- On a phone, crowded systems leave out some port names. The Lattice's label overlaps
+  its picture, and a creature's name sits a little far from the creature.
+- At text sizes above 100% on a phone, the top bar keeps its normal size.
 - No playtest results are recorded. How long a run takes, how hard it is and how well
   the Wake teaches are not claims this file makes.
 
-## 16. What was cut from the old plan, and why
+## 16. What was cut, and why
 
-The old spec planned a larger game, and some of it had been built. This is what went,
-what stands in its place, and why. "Not built" means there was no design reason: it is
-work nobody has done.
+### Things the old game had
 
-| Promised | Now | Why |
+These worked, or were in the code, and are gone or much smaller. Late research guarded
+some of them, so not every player will have seen them.
+
+| The old game | Now | Why |
 |---|---|---|
-| A campaign of 2 to 4 runs in one galaxy, with successors, an Archive and an Interregnum | not in the game | one run now holds the whole story, finale included |
-| Reach, Resilience and Accord earned by separate runs | replaced by the three pieces of the Starbridge | same reason |
-| Separate system, bubble and galaxy play, each with its own commands | one set of rules at every zoom level | the map zooms; the work does not change |
-| Regions, corridors with capacity, fronts, an intergalactic map | not in the game | they needed the campaign above them |
-| Hot, warm and cold simulation | not in the game | every system runs all the time |
-| Rival companies and their doctrines | not in the game; traffic, pirates and captains remain | the Fray is the one adversary |
-| Research tree, projects, civics, aptitudes, boons, commissions | replaced by the Astrolabe, Works and charters | one way to grow, one to build, one to bend rules |
-| 30 charters in five families, with slots, rerolls and swaps | 18, kept for the whole run | a smaller set, each with a catch |
-| Six pledge families, with renegotiation | any contract can be pledged; no renegotiation | a pledge became a stake, not a kind of work |
-| Ten objective families, each with three kinds of answer | 7 contract kinds and 33 knots | goals you can count |
-| A five-stage pressure cycle with several kinds of Fray | one Fray with 4 tempers, which can be heard coming | one threat to read |
-| Conflict fought on the map with supplies, retreat lines and concessions | short fights on their own screen, which you may hand to the captain. The old plan ruled out a required battle game. | the foe's intent and your answer sit side by side |
-| Leaving a run early as a safe, lesser result | ending a run early records nothing | there is no campaign to carry it into |
-| Loop policies: reserves, priorities, risk limits | trade loops, survey and patrol orders | not built |
-| 30 epitaph structures | 4 texts for each way a run can be lost | not built |
-| Slower pressure, longer forecasts and confirmation as assist options | Guided pressure, and the clock stops for questions | partly covered |
-| Text at 200%, remappable keys, captions | text to 140% only | not built |
-| Save checkpoints, export, migration, opening old saves | not in the game | not built |
-| Pacing and balance targets from observed play, performance budgets | none recorded | not done |
-| Local cultures with their own civics, colour-vision modes, minimum amounts of content | not in the game | not built |
+| Three acts timed by score quotas. At the end of each you could bank a win or push on | four acts of knots. An ending wins the run, and stopping early records nothing | a quota measures one thing; a knot can be tied by any of the three paths |
+| A cure to research, make and deliver; one choice between Hold, Cure and Exodus; evacuating worlds | relief contracts, surveys of frayed systems, clearing nests, then the Starbridge and one of three endings | the Fray needed an answer from each path, not one from research |
+| Six rival companies with buy-outs, embargoes and trade blitzes, and better prices for ruling a port | not in the game. Traffic, pirates and ten captains remain | one adversary |
+| Raiding traders, infamy, black markets | not in the game. You fight hostile ships only, and can smuggle Shine | the combat path is about keeping lanes open. Playing as a pirate is lost |
+| Escorts, hired patrols, blockades | patrol orders for your own ships | one order in place of three |
+| Research tree, doctrines, aptitudes, boons, commissions | the Astrolabe and charters | one way to grow and one way to bend rules |
+| Founders, and starts unlocked by earlier runs | five archetypes, all open | nothing is locked behind an earlier run |
+| Sliders for a galaxy's wealth, age and threat clock; a myth, motto and sigil | size, shape, home, pressure and up to three of 11 conditions | a few named rules are easier to share and compare |
+| Moving your home | home stays where it is | home is what the Fray can take from you |
+| Routes with many stops and shared ships, stock targets, supply runs, factory chains, automatic shipbuilding, order queues | loops between two ports, survey and patrol orders | fewer screens and a smaller fleet. This is the largest loss for anyone who liked running an empire |
+| The market terminal: price history, movers, supply map | price arrows, a price layer on the map, and the best trades listed at each port | a decision belongs at the port. Price history is lost |
+| Depots that hold goods, warp gates, the Penrose tap, extractors and other planet facilities, worlds that build for themselves | seven Works, and Weftlines | one way to build |
+| A map you could turn in three dimensions, the outer dark, neighbouring galaxies in view | a flat map that zooms from the galaxy to one world | the detail went into systems and worlds |
+| Six named regions with their own events | sectors, which mostly set danger | not rebuilt |
+| Beacons, pointers to things off screen, calls to answer later, bookmarks, a camera that follows a ship | the Relay, the place search and finding a ship | not rebuilt |
+| Named saves, backups, opening older saves | one save, and run files | an old save describes a different game |
+| A default speed, the start-up sequence, ship models in the Codex | not in the game | not rebuilt |
+
+The old game also ran distant systems less often to save time. This one runs every
+system on every tick.
+
+### Things only the old plan had
+
+The old spec promised these, and neither game has had them: runs that hand over to a
+successor, an Archive and an Interregnum; separate play at bubble and galaxy scale;
+corridors with capacity, fronts and an intergalactic map you can play on; 30 charters
+with rerolls; six pledge families and renegotiation; ten objective families on screen; a
+Fray with several kinds and five stages; war on the map with supplies and retreat lines;
+loop priorities and risk limits; 30 epitaphs; remappable keys; colour-vision modes; and
+balance targets taken from observed play.

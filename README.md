@@ -24,7 +24,8 @@ everyone.
 ## Play
 
 Open the link above, or clone this repository and open `index.html`. There is
-nothing to install and no account. The run saves itself in your browser.
+nothing to install and no account. The run saves itself in your browser, and the menu
+can save a copy to a file.
 
 | Control | What it does |
 |---|---|
@@ -42,8 +43,8 @@ nothing to install and no account. The run saves itself in your browser.
 
 On a touch screen, tap, drag and pinch.
 
-Settings has text size, stronger contrast, moving scenery on or off, separate music
-and sound volume, and a pause when a ship arrives.
+Settings has text size, stronger contrast, captions for sounds, moving scenery on or
+off, separate music and sound volume, and a pause when a ship arrives.
 
 ## Develop
 

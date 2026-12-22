@@ -165,6 +165,7 @@ const Main = (() => {
     unsaved = !ok;
   }
   let unsaved = false;
+  /** a run read from a file, waiting for a yes @type {State | null} */ let opened = null;
 
   // ------------------------------------------------------------------- acting
   /** Call the doorway, and say what happened. @param {keyof typeof Game.act} name @param {...any} args @returns {Result} */
@@ -591,6 +592,23 @@ const Main = (() => {
       a.href = c.toDataURL('image/png');
       a.click();
     },
+    keep: () => {
+      if (!s) return;
+      const a = document.createElement('a'),
+        url = URL.createObjectURL(new Blob([Store.pack(s)], { type: 'application/json' }));
+      a.download =
+        'starweft-' + ((s.ships[0]?.name || 'run').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'run') +
+        '-day-' + Math.floor(s.t / D.TICKS_PER_DAY) + '.json';
+      a.href = url;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      Dom.toast('Saved as ' + a.download + '. Open it from the title page.', 'good', '', true);
+    },
+    file: () => Dom.get('file').click(),
+    'file!': () => {
+      if (opened) enter(opened);
+      opened = null;
+    },
     // starting
     continue: () => {
       const run = stored();
@@ -686,6 +704,19 @@ const Main = (() => {
     run(el.dataset.do || '');
     if (ev.detail && document.activeElement === el)
       /** @type {HTMLElement} */ (el.closest('.frame, #sheet') || canvas).focus({ preventScroll: true }); // a mouse click should not leave Enter aimed at an old button
+  });
+  Dom.get('file').addEventListener('change', async ev => {
+    const el = /** @type {HTMLInputElement} */ (ev.target),
+      f = el.files?.[0];
+    if (!f) return;
+    const text = await f.text().catch(() => '');
+    el.value = ''; // so the same file can be chosen twice
+    if (s) return; // a run was started while the file was being read
+    opened = Store.unpack(text);
+    if (!opened) Dom.toast('That file does not hold a run this version can open.', 'bad');
+    else if (!stored()) run('file!');
+    else ui.ask = { text: 'Opening this file replaces the run saved in this browser.', yes: 'Open the file', act: 'file!' };
+    render();
   });
   document.addEventListener('input', ev => {
     const el = ev.target;
@@ -1171,7 +1202,7 @@ const Main = (() => {
   /** Bring the page in line with the run. @returns {void} */
   function render() {
     dirty = false;
-    ui.narrow = innerWidth < 760;
+    ui.narrow = innerWidth < 50.65 * rem; // the same line as in style.css
     const prior = document.activeElement,
       keys = document.body.classList.contains('tabbing');
     const hud = Dom.get('hud'),
@@ -1254,13 +1285,20 @@ const Main = (() => {
       b = box.getBoundingClientRect();
     Chart.insets(
       ui.narrow
-        ? { left: 0, right: 0, top: f.bottom, bottom: card ? innerHeight - b.top : 64 }
-        : { left: f.right, right: card ? innerWidth - b.left : 0, top: 52, bottom: 64 },
+        ? { left: 0, right: 0, top: f.bottom, bottom: card ? innerHeight - b.top : 4.3 * rem }
+        : { left: f.right, right: card ? innerWidth - b.left : 0, top: 3.5 * rem, bottom: 4.3 * rem },
     );
+  }
+  /** one rem in pixels: layout goes by how much text fits, not by the size of the screen */ let rem = 15;
+  /** @returns {void} */
+  function measure() {
+    rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 15;
   }
   /** @returns {void} */
   function applyPrefs() {
     document.documentElement.style.setProperty('--scale', String(prefs.scale));
+    measure();
+    if (!prefs.captions) Dom.caption('');
     document.body.classList.toggle('contrast', prefs.contrast);
     document.body.classList.toggle('still', !prefs.motion);
     Sound.volume(prefs.music, prefs.sfx);
@@ -1369,7 +1407,10 @@ const Main = (() => {
 
   Game.on(x => {
     if (!s) return; // the dream behind the title keeps its opinions to itself
-    if (x.cue) Sound.cue(x.cue);
+    if (x.cue) {
+      Sound.cue(x.cue);
+      if (prefs.captions && Sound.words(x.cue)) Dom.caption(Sound.words(x.cue));
+    }
     if (x.toast) Dom.toast(x.toast, x.tone || '', x.at !== undefined && x.at >= 0 && s.systems[x.at].known ? 'see:' + x.at : '');
     if (x.at !== undefined && x.at >= 0) Chart.ping(x.at, x.tone || 'good');
     if (s.story.act > 0 && s.launch.tutorial && !chron.tutorialDone) {
@@ -1379,6 +1420,7 @@ const Main = (() => {
     dirty = true;
   });
   addEventListener('resize', () => {
+    measure();
     Chart.resize();
     dirty = true;
   });

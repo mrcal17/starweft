@@ -153,6 +153,16 @@ async function visit(size) {
     await press('.three .choice:not([aria-disabled="true"])'); await page.waitFor('[data-do="act:carryOn"]'); await stop('the last page');
     await page.goto(PAGE); await press('[data-do="continue"]'); await press('[data-do="act:carryOn"]');
     assert(await page.eval(() => !Main.state.over && JSON.parse(localStorage.getItem('starweft.v4.chronicle')).runs.length === 1), 'a won run survives a reload on its last page, can be carried on, and is one entry in the Chronicle');
+    where = 'a run file';
+    await page.eval(() => { Main.state.pending = []; Main.run('front:menu'); HTMLAnchorElement.prototype.click = function () { window.file = this.href; }; });
+    await press('[data-do="keep"]'); await page.eval(async () => { window.text = await (await fetch(window.file)).text(); window.was = Game.hash(Main.state); }); await press('[data-do="title"]');
+    const give = text => page.eval(async t => { const el = document.getElementById('file'), d = new DataTransfer(); d.items.add(new File([t === null ? window.text : t], 'run.json')); el.files = d.files; el.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 300)); return !!Main.state; }, text);
+    const junk = await give('{"v":4'); const early = await give(null); await press('[data-do="file!"]');
+    assert(!junk && !early && await page.eval(() => Game.hash(Main.state) === window.was), 'a run saved to a file opens again, after asking, and a damaged file does not');
+    where = 'large text and captions';
+    await page.eval(() => { localStorage.setItem('starweft.v4.prefs', JSON.stringify({ scale: 2, captions: true, motion: false })); }); await page.goto(PAGE); await stop('title at 200%'); await press('[data-do="continue"]'); await page.eval(() => { Main.state.pending = []; Main.run('body:' + Main.state.ports.find(i => i >> 4 === Main.state.home)); }); await stop('a port at 200%');
+    await page.eval(() => Main.run('act:honk:' + Main.state.ships[0].id)); const heard = await page.eval(() => { const el = document.getElementById('caption'); return el.hidden ? '' : el.textContent; }); await press('#dock [data-do="sheet:jobs"]'); await stop('contracts at 200%');
+    assert(heard, 'with captions on, a sound is written out'); assert(await page.eval(() => parseFloat(getComputedStyle(document.documentElement).fontSize)) >= (phone ? 20 : 30), 'text at 200% is twice the size, or as large as a phone can hold');
   } catch (e) { assert(false, 'got as far as ' + where, e.message); }
   const now = await keep().catch(e => ({ e: e.message })), hurt = changed(now);
   assert(!hurt.length, 'all ' + Object.keys(OLD).length + ' of the old game\'s keys are byte for byte what they were, and none was added', hurt.join(', '));

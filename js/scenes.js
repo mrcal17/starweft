@@ -82,7 +82,7 @@ const Scenes = (() => {
             (best ? 'Your best: ' + U.fmt(best) + '.' : D.TUNE.dailyTicks / D.TICKS_PER_DAY + ' days on the clock.'),
         ) +
         '</div><div class="row">' + btn('front:chronicle', 'Chronicle', { cls: 'quiet' }) +
-        btn('front:help', 'How to play', { cls: 'quiet' }) + btn('front:settings', 'Settings', { cls: 'quiet' }) + '</div>' +
+        btn('front:help', 'How to play', { cls: 'quiet' }) + btn('front:settings', 'Settings', { cls: 'quiet' }) + btn('file', 'Open a saved file', { cls: 'quiet' }) + '</div>' +
         (old
           ? '<p class="dim small">A save from the older STARWEFT is still in this browser. This version cannot open it, and has not touched it.</p>'
           : '') +
@@ -557,9 +557,10 @@ const Scenes = (() => {
       '<h2>Paused</h2><p class="dim">' +
         e(s.ships[0]?.name || '') + ', day ' + Math.floor(s.t / D.TICKS_PER_DAY) + '. Slack left: ' + s.slack +
         '.</p><p class="' + (unsaved ? 'bad' : 'dim') + '">' +
-        (unsaved ? 'This browser will not let the game save. The run lasts as long as this tab.' : 'The run saves itself.') +
+        (unsaved ? 'This browser will not let the game save. Save a copy to a file before you close the tab.' : 'The run saves itself.') +
         '</p><div class="menu">' + btn('front:', 'Back to it', { cls: 'main wide', key: 'Esc' }) +
         btn('front:settings', 'Settings', { cls: 'wide' }) + btn('front:help', 'How to play', { cls: 'wide' }) +
+        btn('keep', 'Save a copy to a file', { cls: 'wide', title: 'Open it again from the title page, on any computer' }) +
         btn('copy', "Copy this galaxy's code", { cls: 'wide' }) +
         (s.credits < 250 && s.slack > 0
           ? btn('act:borrow', 'Ask the Guild for 700 credits', { cls: 'wide', title: 'Spends one slack' })
@@ -580,14 +581,15 @@ const Scenes = (() => {
       ) =>
         '<label class="slide"><span>' + name + '</span><input type="range" min="' + a + '" max="' + b + '" step="' + step +
         '" value="' + p[k] + '" data-pref="' + k + '"><em>' + Math.round(p[k] * 100) + '%</em></label>';
-    const check = /** @param {'motion' | 'contrast' | 'arrive'} k @param {string} name */ (k, name) =>
+    const check = /** @param {'motion' | 'contrast' | 'arrive' | 'captions'} k @param {string} name */ (k, name) =>
       '<label class="check"><input type="checkbox" data-pref="' + k + '"' + (p[k] ? ' checked' : '') + '> ' + name + '</label>';
     return frame(
       'menubox',
       'Settings',
       '<h2>Settings</h2>' +
-        slide('music', 'Music', 0, 1, 0.05) + slide('sfx', 'Sounds', 0, 1, 0.05) + slide('scale', 'Text size', 0.85, 1.4, 0.05) +
+        slide('music', 'Music', 0, 1, 0.05) + slide('sfx', 'Sounds', 0, 1, 0.05) + slide('scale', 'Text size', 0.85, 2, 0.05) +
         check('motion', 'Moving scenery and transitions') + check('contrast', 'Stronger contrast') +
+        check('captions', 'Captions for sounds') +
         check('arrive', 'Pause when a ship I sent arrives') + back(running ? 'menu' : 'title'),
     );
   }

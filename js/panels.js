@@ -1276,7 +1276,7 @@ const Panels = (() => {
           .reverse()
           .map(
             n =>
-              '<li class="' + n.tone + ' ' + n.kind + '"><time>Day ' + Math.floor(n.t / D.TICKS_PER_DAY) + '</time><span>' +
+              '<li class="' + e(n.tone) + ' ' + e(n.kind) + '"><time>Day ' + Math.floor(n.t / D.TICKS_PER_DAY) + '</time><span>' +
               e(n.text) + '</span>' +
               (n.sys >= 0 && s.systems[n.sys].known
                 ? btn('see:' + n.sys, 'Map', { cls: 'small quiet', name: 'Show ' + s.systems[n.sys].name })
@@ -1485,7 +1485,7 @@ const Panels = (() => {
     const n = [...s.news].reverse().find(o => o.kind !== 'you') || s.news[s.news.length - 1];
     return n
       ? '<button type="button" data-do="' +
-          (n.sys >= 0 && s.systems[n.sys].known ? 'see:' + n.sys : 'relay') + '" class="' + n.tone + '"><b>Relay</b> ' +
+          (n.sys >= 0 && s.systems[n.sys].known ? 'see:' + n.sys : 'relay') + '" class="' + e(n.tone) + '"><b>Relay</b> ' +
           e(n.text) + '</button>'
       : '';
   }

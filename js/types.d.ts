@@ -302,7 +302,7 @@ interface Chronicle {
   v: number; runs: Array<{ seed: string; mode: string; archetype: ArchetypeId; pressure: PressureId; t: number; score: number; won: boolean; cause: string; ending: string | null; ship: string; date: string; tapestry: Array<[number, number, number]> }>;
   endings: string[]; critters: Critter[]; fragments: string[]; daily: Record<string, number>; tutorialDone: boolean;
 }
-interface Prefs { music: number; sfx: number; scale: number; contrast: boolean; motion: boolean; /** pause when the chosen ship arrives */ arrive: boolean; }
+interface Prefs { music: number; sfx: number; scale: number; contrast: boolean; motion: boolean; /** pause when the chosen ship arrives */ arrive: boolean; /** write out what the sounds say */ captions: boolean; }
 
 // ---------------------------------------------------------- presentation seams
 
@@ -330,6 +330,8 @@ interface ArtApi {
 interface SoundApi {
   unlock(): void;
   cue(name: Cue): void;
+  /** What a sound says, in words. Empty for the ones that only answer a press. */
+  words(name: Cue): string;
   /** Called a few times a second; the score follows deterministic game state. */
   mood(m: { scale: 'galaxy' | 'system' | 'planet'; fray: number; battle: boolean; joy: number; paused: boolean; seed: number }): void;
   volume(music: number, sfx: number): void;

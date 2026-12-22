@@ -192,6 +192,14 @@ function replay(strand) {
 function saves() {
   section('5. The same seed and the same actions give the same run, and so does a save');
   const G = load(), { Game, D, Fleet, Jobs } = G, store = storeFor(G), lost = [];
+  // A run file may come from anybody. Each of these is one change to a good one.
+  const good = play(G, { seed: 'file' }, 'trade', 900).s, wrong = [], X = '"><img src=x onerror="alert(1)">', edit = (what, f) => { const q = clone(good); f(q); if (store.unpack(JSON.stringify(q))) wrong.push(what); };
+  assert(store.unpack(store.pack(good)) && print(G, store.unpack(store.pack(good))) === print(G, good), 'a run written to a file and read back is the same run');
+  edit('a tag in the news', q => { q.news[0].text += '<b>'; }); edit('a tag as a kind of news', q => { q.news[0].kind = X; }); edit('a tag as a person\'s id', q => { Object.values(q.npcs)[0].id += X; }); edit('a tag where a number belongs', q => { q.crafts[0].hue = X; }); edit('an attribute', q => { q.news[0].tone = 'bad" onclick="alert(1)'; }); edit('a tag in a key', q => { q.flags[X] = 1; });
+  edit('an unknown star', q => { q.systems[3].star = 'Z'; }); edit('an unknown port', q => { q.systems[q.home].bodies.find(b => b.port).port.kind = 'zoo'; }); edit('an unknown contract', q => { q.jobs[0].kind = 'zoo'; }); edit('an unknown temper', q => { q.fray.temper = 'zoo'; }); edit('an inherited name', q => { q.systems[3].owner = 'constructor'; });
+  for (const text of ['', 'null', '[]', '{}', '7', '{"v":4,"cut']) if (store.unpack(text)) wrong.push(text);
+  assert(!wrong.length, 'a run file with markup, an unknown id or missing parts is refused', some(wrong));
+  const named = Game.newGame({ seed: 'n', shipName: ' <i>"Duck"</i> ' }); assert(!Game.validate(named).length && named.ships[0].name, 'whatever a player calls the ship, the run can be saved and opened', named.ships[0].name);
   for (const id of Object.keys(D.CHARTERS)) {
     const s = calm(G, { seed: 'papers', archetype: 'courier' }), x = s.ships[0];
     empty(x); Fleet.load(s, x, 'ORE', 999); for (const j of Jobs.offers(s).filter(o => o.kind !== 'passage').slice(0, Jobs.slots(s))) Game.act.acceptJob(s, j.id, false);

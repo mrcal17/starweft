@@ -147,5 +147,17 @@ const Dom = (() => {
     if (forget) waiting = [];
   }
 
-  return { esc, get, morph, painters, paint, toast, release, hush };
+  // ---- captions ----
+  let fading = 0;
+  /** What was just heard, in words. It shows over dialogs too, because fights are heard there.
+   *  @param {string} text @returns {void} */
+  function caption(text) {
+    const el = get('caption');
+    clearTimeout(fading);
+    el.textContent = text;
+    el.hidden = !text;
+    if (text) fading = setTimeout(() => (el.hidden = true), 2600);
+  }
+
+  return { esc, get, morph, painters, paint, toast, release, hush, caption };
 })();

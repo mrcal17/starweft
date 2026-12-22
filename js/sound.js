@@ -1415,6 +1415,34 @@ const Sound = (() => {
   let sounding = [];
   let lastStart = -1;
 
+  /** What a sound says, in words. @param {Cue} name @returns {string} */
+  function words(name) {
+    return HEARD[name] || '';
+  }
+  /** Captions, for the sounds that carry news. @type {Partial<Record<Cue, string>>} */
+  const HEARD = {
+    depart: 'A clamp lets go: under way',
+    arrive: 'A latch and a hiss: arrived',
+    survey: 'A ping, answered from further off',
+    discover: 'Rising notes: something found',
+    job: 'Paper and pen: agreed',
+    kept: 'A stamp and a strum: contract kept',
+    broken: 'A creak, then something gives: contract broken',
+    hit: 'A heavy blow',
+    win: 'Bells: won',
+    lose: 'Three steps down: lost',
+    alarm: 'Two growing tones: trouble',
+    fray: 'Fibres parting: a port goes quiet',
+    news: 'A telegraph key: news',
+    rank: 'One note higher: new rank',
+    knot: 'Thread drawn tight: a knot tied',
+    charter: 'A great seal comes down',
+    honk: 'Honk',
+    pet: 'A purr',
+    build: 'Three knocks and a ratchet',
+    whale: 'Whale song',
+  };
+
   /** Levels: the trims come from measuring rendered cues (loudest 400 ms, LUFS, sliders at full):
    *  taps near -31, everyday work near -24, events near -21, over a score that averages -36.
    *  A cue repeated quickly gets quieter instead of louder, cues that arrive together are
@@ -1630,6 +1658,7 @@ const Sound = (() => {
   const api = {
     unlock,
     cue,
+    words,
     mood(m) {
       mood = { scale: m.scale, fray: unit(m.fray), battle: m.battle, joy: unit(m.joy), paused: m.paused, seed: m.seed >>> 0 };
     },

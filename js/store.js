@@ -58,14 +58,19 @@ const Store = (() => {
     const who = read(KEY.tab);
     return !who || who === me;
   }
-  /** @returns {State | null} a run this build can really continue, or nothing */
-  function loadRun() {
-    const s = read(KEY.run);
+  /** @param {any} s @returns {State | null} the same thing, if this build can really continue it */
+  function whole(s) {
     try {
       if (s && s.v === D.VERSION && !Game.validate(s).length) return s;
     } catch {
       /* not a run */
     }
+    return null;
+  }
+  /** @returns {State | null} a run this build can really continue, or nothing */
+  function loadRun() {
+    const s = whole(read(KEY.run));
+    if (s) return s;
     try {
       // whatever that was, the next save must not write over it
       const b = box(),
@@ -90,6 +95,18 @@ const Store = (() => {
       box()?.removeItem(KEY.run);
     } catch {
       /* nothing to clear */
+    }
+  }
+  /** A run as the text of a file. @param {State} s @returns {string} */
+  function pack(s) {
+    return JSON.stringify(s);
+  }
+  /** @param {string} text @returns {State | null} the run in that file, or nothing */
+  function unpack(text) {
+    try {
+      return whole(JSON.parse(text));
+    } catch {
+      return null;
     }
   }
   /** @returns {boolean} whether a save from the old game is sitting here, untouched */
@@ -166,8 +183,8 @@ const Store = (() => {
   /** @returns {Prefs} */
   function prefs() {
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const p = like({ music: 0.5, sfx: 0.7, scale: 1, contrast: false, motion: !calm, arrive: true }, read(KEY.prefs));
-    p.music = U.clamp(p.music, 0, 1); p.sfx = U.clamp(p.sfx, 0, 1); p.scale = U.clamp(p.scale, 0.85, 1.4);
+    const p = like({ music: 0.5, sfx: 0.7, scale: 1, contrast: false, motion: !calm, arrive: true, captions: false }, read(KEY.prefs));
+    p.music = U.clamp(p.music, 0, 1); p.sfx = U.clamp(p.sfx, 0, 1); p.scale = U.clamp(p.scale, 0.85, 2);
     return p;
   }
   /** @param {Prefs} p @returns {void} */
@@ -218,6 +235,8 @@ const Store = (() => {
     loadRun,
     setAside,
     clearRun,
+    pack,
+    unpack,
     hasOld,
     chronicle,
     record,

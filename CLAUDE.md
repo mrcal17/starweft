@@ -153,11 +153,11 @@ When adding a script:
 
 | File | Module | Owns |
 |---|---|---|
-| `js/store.js` | `Store` | the saved run, the Chronicle, settings, share codes |
-| `js/sound.js` | `Sound` | all music and effects, synthesised; no audio files |
+| `js/store.js` | `Store` | the saved run, run files, the Chronicle, settings, share codes |
+| `js/sound.js` | `Sound` | all music and effects, synthesised, and their captions; no audio files |
 | `js/art.js` | `Art` | all pictures, drawn in Canvas 2D; no image files |
 | `js/chart.js` | `Chart` | the map at three depths: drawing, camera, hit testing |
-| `js/dom.js` | `Dom` | escaping, `Dom.morph`, canvas painters, toasts |
+| `js/dom.js` | `Dom` | escaping, `Dom.morph`, canvas painters, toasts, captions |
 | `js/panels.js` | `Panels` | HUD, inspector, contracts, Astrolabe, codex, fleet, as HTML strings |
 | `js/scenes.js` | `Scenes` | title, setup, encounters, fights, charters, endings, menus, as HTML strings |
 | `js/main.js` | `Main` | the only listener: clock, view, interface state, verbs, keys, saving |
@@ -217,6 +217,10 @@ and `D.TICKS_PER_DAY` turns ticks into days.
 - `Game.validate(s)` lists broken invariants. It never repairs anything and never
   runs inside a tick. `Store.loadRun` refuses a save that fails it and
   puts it aside under its own key, so the next save cannot write over it.
+- Run files come from strangers. `Store.unpack` trusts one only if `Game.validate`
+  passes, and that includes `markup` (no `<`, and no quote mark followed by an equals
+  sign, in any string) and `strangers` (every id is in its table). A new kind of id in
+  `State` needs a line in `strangers`.
 - One tab owns the saved run: the last to open it (`Store.claim`, `Store.mine`). Any
   other tab stops its clock and refuses to save. Read the run from storage at the
   moment of use, never from a copy made earlier.
@@ -248,6 +252,9 @@ and `D.TICKS_PER_DAY` turns ticks into days.
   The kinds are registered on `Dom.painters` in `main.js`.
 - `Chart` reads state and never changes it. `Chart.pick` answers from the last frame
   it drew.
+- Breakpoints are `@container` rules in `em`, so they follow the text size. `ui.narrow`
+  in `main.js` draws the same line. Do not add pixel media queries.
+- Every cue that carries news has a caption in `HEARD` in `sound.js`.
 - Toasts wait while a scene is open, unless they are refusals or direct answers.
 - Interface state (`ui`) and the view (`v`) belong to `main.js` and are never saved
   with a run.

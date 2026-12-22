@@ -17,7 +17,8 @@
   --green: #8fd49a;
   --r: 10px;
   --h: 38;
-  font-size: calc(15px * var(--scale));
+  font-size: min(15px * var(--scale), max(15px, 5.6vw)); /* a phone holds about 140% */
+  container-type: inline-size;
 }
 body.contrast { --panel: #0a0c12; --line: rgba(233, 226, 208, .4); --edge: rgba(233, 226, 208, .7); --text: #fffaf0; --dim: #d2ccbd; --raise: rgba(233, 226, 208, .12); }
 
@@ -235,6 +236,7 @@ small.spec { display: block; }
 .toast.bad { border-color: rgba(238, 127, 151, .65); }
 .toast.odd { border-color: rgba(181, 156, 240, .65); }
 .toast.gone { opacity: 0; }
+#caption { position: fixed; z-index: 46; right: .75rem; bottom: .95rem; max-width: calc(50vw - 17.5rem); padding: .3rem .65rem; font-size: .93rem; color: var(--text); background: #14161f; border: 1px dashed var(--edge); border-radius: 8px; pointer-events: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 /* ------------------------------------------------------------------ sheets */
@@ -312,7 +314,7 @@ small.spec { display: block; }
 
 #scene.title { background: linear-gradient(90deg, rgba(4, 5, 9, .97) 0, rgba(4, 5, 9, .9) 34%, rgba(4, 5, 9, .06) 72%); place-items: center start; padding: 2rem clamp(1.2rem, 7vw, 7rem); }
 .frame.title { background: none; border: 0; padding: 0; width: min(29rem, 100%); gap: 1.3rem; }
-.title h1 { font-size: clamp(2.7rem, 7vw, 4.6rem); line-height: .95; letter-spacing: .1em; font-weight: 500; }
+.title h1 { font-size: min(clamp(2.7rem, 7vw, 4.6rem), 13.4vw); line-height: .95; letter-spacing: .1em; font-weight: 500; }
 .title h1 span:last-child { color: var(--amber); }
 .tagline { color: #cfc8b8; font-family: ui-serif, Palatino, Georgia, serif; font-size: 1.1rem; }
 .menu { display: grid; gap: .5rem; }
@@ -335,7 +337,7 @@ small.spec { display: block; }
 .conds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: .4rem; }
 .cond { padding: .45rem .7rem; border: 1px solid var(--line); border-radius: 8px; display: grid; }
 .cond:hover:not([aria-disabled="true"]) { border-color: var(--edge); }
-.cond.on { border-color: var(--amber); background: rgba(232, 176, 74, .1); }
+.cond.on { border-style: solid; border-color: var(--amber); background: rgba(232, 176, 74, .1); }
 .cond.good > span { color: var(--green); } .cond.bad > span { color: var(--rose); } .cond.odd > span { color: var(--violet); }
 .preview { border: 1px solid var(--line); border-radius: 10px; background: #000; display: grid; place-items: center; overflow: hidden; }
 .preview .art { max-width: 100%; }
@@ -420,22 +422,25 @@ small.spec { display: block; }
 .frame.card { width: auto; }
 .postcard { border-radius: 8px; }
 
-/* ----------------------------------------------------------------- smaller */
-@media (max-width: 1080px) {
+/* ----------------------------------------------------------------- smaller
+   Measured in text, not in pixels: large text on a wide screen gets the narrow layout.
+   At 100% these are 1080, 900 and 759 px. */
+@container (max-width: 72em) {
   .brand .word, .stat.wide { display: none; }
   #ticker { display: none; }
+  #caption { bottom: 4.4rem; max-width: 60vw; }
   #inspect { width: min(21.5rem, 38vw); }
   #fleet { width: min(16rem, 30vw); }
 }
-@media (max-width: 900px) {
+@container (max-width: 60em) {
   .sheetbody, .sheetbody.cols, .setup .sheetbody.cols, .three { grid-template-columns: minmax(0, 1fr); }
   .cmds { grid-template-columns: repeat(4, 1fr); }
 }
-@media (max-width: 759px) {
-  :root { --dock: calc(3.7rem + env(safe-area-inset-bottom)); }
-  #top { gap: .3rem; padding: 0 .4rem; height: 3.1rem; font-size: min(1rem, 4.1vw); } /* larger text would push the counters under the clock */
+@container (max-width: 50.6em) {
+  body { --dock: calc(3.7rem + env(safe-area-inset-bottom)); }
+  #top { gap: .3em; padding: 0 .4em; height: 3.1rem; font-size: min(1rem, 4.1vw); } /* larger text would push the counters under the clock */
   .stats { gap: 0; }
-  .stat { padding: 0 .35em; }
+  .stat { padding: 0 .35em; gap: .35em; }
   .stat.day { display: none; }
   .clock .btn { min-width: 2.75em; min-height: 40px; padding: 0 .3em; font-size: .82em; }
   .brand { min-width: 40px; min-height: 40px; justify-content: center; }
@@ -480,6 +485,7 @@ small.spec { display: block; }
   .btn.cmd small { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
   .slot { min-width: 0; flex: 1; }
   #toasts { bottom: auto; top: 6.7rem; }
+  #caption { right: .5rem; bottom: calc(var(--dock) + .5rem); }
   .places, .grid { grid-template-columns: 1fr; }
 }
 body.still * { animation: none !important; transition: none !important; }

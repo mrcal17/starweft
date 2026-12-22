@@ -2417,8 +2417,9 @@ const Chart = (() => {
   }
   /** @returns {void} */
   function ease() {
-    const w = max(80, W - inset.left - inset.right),
-      h = max(80, H - inset.top - inset.bottom),
+    // Never less than a system needs to be drawn in, even if a panel then covers part of it.
+    const w = max(160, W - inset.left - inset.right),
+      h = max(160, H - inset.top - inset.bottom),
       x = inset.left + w / 2,
       y = inset.top + h / 2,
       f = free.w ? glide : 1;

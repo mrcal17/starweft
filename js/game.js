@@ -60,7 +60,7 @@ const Game = (() => {
   function newGame(opts = {}) {
     const launch = /** @type {Launch} */ (Object.assign({}, DEFAULTS, opts));
     launch.conditions = [...new Set(launch.conditions)].filter(c => D.CONDITIONS[c]).slice(0, 3);
-    launch.shipName = launch.shipName.trim();
+    launch.shipName = tidy(launch.shipName, 24);
     const g = Gen.build(launch),
       arch = D.ARCHETYPES[launch.archetype];
     /** @type {State} */
@@ -405,11 +405,58 @@ const Game = (() => {
     tapestry: 1,
     over: 1,
   };
+  /** a tag, or a quote mark with an equals sign after it, which could close an attribute and open another */
+  const MARKUP = /<|"[^]*=/;
+  /** State holds words, never HTML: this is what keeps a file from a stranger out of the page.
+   *  @param {any} o @param {string} key @param {string[]} bad @returns {void} */
+  function markup(o, key, bad) {
+    if (typeof o === 'string') {
+      if (MARKUP.test(o)) bad.push('markup in ' + key);
+    } else if (Array.isArray(o)) for (const v of o) markup(v, key, bad);
+    else if (o && typeof o === 'object')
+      for (const k of Object.keys(o)) {
+        if (MARKUP.test(k)) bad.push('markup in a key of ' + key);
+        markup(o[k], k, bad);
+      }
+  }
+  /** Every id must be in its table. @param {State} s @param {string[]} bad @returns {void} */
+  function strangers(s, bad) {
+    /** @param {object} table @param {string | null | undefined} id @param {string} what @returns {void} */
+    const known = (table, id, what) => {
+      if (id && !Object.hasOwn(table, id)) bad.push('no such ' + what + ': ' + id);
+    };
+    known(Fray.TEMPERS, s.fray.temper, 'temper');
+    for (const y of s.systems) {
+      known(D.STARS, y.star, 'star');
+      known(D.STARS, y.star2, 'star');
+      known(D.FACTIONS, y.owner, 'faction');
+      for (const b of y.bodies) {
+        known(D.BODIES, b.type, 'kind of world');
+        if (b.port) known(D.PORTS, b.port.kind, 'kind of port');
+        for (const o of b.sites) known(Atlas.SITES, o.kind, 'site');
+      }
+    }
+    for (const j of s.jobs) {
+      known(Jobs.KINDS, j.kind, 'contract');
+      known(Paths.INFO, j.strand, 'strand');
+      known(D.FACTIONS, j.faction, 'faction');
+      known(D.GOODS, j.good, 'good');
+    }
+    for (const c of s.crafts) known(D.GOODS, c.good, 'good');
+    for (const x of s.ships)
+      if (x.order?.kind === 'loop') for (const o of x.order.stops) known(D.GOODS, o.buy, 'good');
+    for (const x of [...s.ships, ...s.crafts]) if (x.leg && !/^(lane|hop)$/.test(x.leg.kind)) bad.push('no such leg: ' + x.leg.kind);
+    for (const o of s.events) if (!World.eventDef(o.def)) bad.push('no such event: ' + o.def);
+    for (const p of s.pending) if (!/^(vignette|battle|charter|act|ending|over)$/.test(p.kind)) bad.push('nothing answers ' + p.kind);
+  }
   /** Things that must always be true. Diagnosis only; repairs nothing.
    *  @param {State} s @returns {string[]} */
   function validate(s) {
     /** @type {string[]} */ const bad = [];
     for (const k of Object.keys(PARTS)) if (/** @type {any} */ (s)[k] === undefined) bad.push('no ' + k);
+    if (bad.length) return bad;
+    markup(s, '', bad);
+    strangers(s, bad);
     if (bad.length) return bad;
     /** @param {unknown} v @param {string} what @returns {void} */
     const num = (v, what) => {
