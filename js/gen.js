@@ -126,13 +126,16 @@ const Gen = (() => {
     return out;
   }
   const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  /** Starting place on an orbit: a golden-angle walk, so neighbours never begin in a heap.
+   *  @param {Rng} r @param {number} i @returns {number} */
+  function spread(r, i) { return Math.round(((i * 2.39996 + U.rnd(r) * 0.9) % 6.283) * 1000) / 1000; }
   /** @param {Rng} r @param {number} id @param {string} name @param {BodyTypeId} type @param {number} i @param {number} heat @returns {WorldBody} */
   function body(r, id, name, type, i, heat) {
     const def = D.BODIES[type], orbit = 1.5 + i * 1.05 + U.range(r, -0.2, 0.2);
     const traits = Atlas.BODY_TRAITS.filter(t => t.types.includes(type));
     const big = type === 'gas' || type === 'icegiant';
     return {
-      id, name, type, orbit: Math.round(orbit * 100) / 100, angle: Math.round(U.rnd(r) * 6283) / 1000, period: Math.round(260 * Math.pow(orbit, 1.35)),
+      id, name, type, orbit: Math.round(orbit * 100) / 100, angle: spread(r, i), period: Math.round(260 * Math.pow(orbit, 1.35)),
       radius: Math.round(U.range(r, def.size[0], def.size[1]) * 100) / 100, temp: Math.round(330 * Math.sqrt(heat) / Math.pow(orbit * 0.42, 0.62) + U.range(r, -18, 18)),
       seed: Math.floor(U.rnd(r) * 4294967296), ring: big ? U.chance(r, 0.4) : type !== 'belt' && type !== 'station' && U.chance(r, 0.04),
       moons: type === 'belt' || type === 'station' ? 0 : big ? U.int(r, 1, 5) : U.chance(r, 0.35) ? U.int(r, 1, 2) : 0,
@@ -296,7 +299,7 @@ const Gen = (() => {
       if (s.id === home && launch.home === 'sol') {
         s.name = 'Sol'; s.star = 'G'; s.note = 'Home. The original orchard.';
         s.bodies = Atlas.SOL.bodies.map((b, i) => ({
-          id: i, name: b.name, type: b.type, orbit: b.orbit, angle: Math.round(U.rnd(sr) * 6283) / 1000, period: Math.round(260 * Math.pow(b.orbit, 1.35)),
+          id: i, name: b.name, type: b.type, orbit: b.orbit, angle: spread(sr, i), period: Math.round(260 * Math.pow(b.orbit, 1.35)),
           radius: b.radius, temp: b.temp, seed: Math.floor(U.rnd(sr) * 4294967296), ring: b.ring, moons: b.moons, trait: b.trait,
           life: null, sites: b.sites.map(x => ({ kind: x.kind, name: x.name, done: false })), port: null, scan: /** @type {0} */ (0),
         }));

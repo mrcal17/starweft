@@ -296,7 +296,7 @@ interface Chronicle {
   v: number; runs: Array<{ seed: string; mode: string; archetype: ArchetypeId; pressure: PressureId; t: number; score: number; won: boolean; cause: string; ending: string | null; ship: string; date: string; tapestry: Array<[number, number, number]> }>;
   endings: string[]; critters: Critter[]; fragments: string[]; daily: Record<string, number>; tutorialDone: boolean;
 }
-interface Prefs { music: number; sfx: number; scale: number; contrast: boolean; motion: boolean; hints: boolean; autoBattle: boolean; }
+interface Prefs { music: number; sfx: number; scale: number; contrast: boolean; motion: boolean; /** pause when the chosen ship arrives */ arrive: boolean; }
 
 // ---------------------------------------------------------- presentation seams
 
@@ -327,4 +327,42 @@ interface SoundApi {
   /** Called a few times a second; the score follows deterministic game state. */
   mood(m: { scale: 'galaxy' | 'system' | 'planet'; fray: number; battle: boolean; joy: number; paused: boolean; seed: number }): void;
   volume(music: number, sfx: number): void;
+}
+
+/** What the player is pointing at. */
+type MapHit = { kind: 'sys' | 'body' | 'ship' | 'craft'; id: number };
+type LayerId = 'none' | 'price' | 'fray' | 'owner' | 'danger';
+/** What the player is looking at. Owned by main.js; never part of a run's State. */
+interface View {
+  level: 'galaxy' | 'system' | 'world';
+  /** focused system, and focused world (-1 = none) */
+  sys: number; body: number;
+  /** selected ship id, or -1 */
+  ship: number;
+  hover: MapHit | null;
+  layer: LayerId; good: GoodId | null;
+  /** choosing a second system to weave a lane to, from this one; -1 = not weaving */
+  weave: number;
+  /** a body the interface wants noticed (tutorial, "show me"), or -1 */
+  beacon: number;
+}
+/** js/chart.js: the map. Draws state, answers "what is under the pointer". Never mutates State. */
+interface ChartApi {
+  init(canvas: HTMLCanvasElement): void;
+  resize(): void;
+  /** `frac` = 0..1 progress into the next tick, for smooth motion. */
+  draw(s: State, v: View, now: number, frac: number, opts: { motion: boolean; contrast: boolean }): void;
+  /** What is under a point, in CSS pixels from the canvas corner. Touch passes a larger slop. */
+  pick(x: number, y: number, slop?: number): MapHit | null;
+  pan(dx: number, dy: number): void;
+  /** Zoom about a point. Returns 'in' / 'out' when the gesture asks to change level. */
+  zoom(factor: number, x: number, y: number): 'in' | 'out' | null;
+  /** Glide the camera to the view's focus. `reset` also restores the default zoom. */
+  focus(s: State, v: View, reset?: boolean): void;
+  /** Space covered by panels, so the focus lands in what is left. CSS pixels. */
+  insets(i: { left: number; right: number; top: number; bottom: number }): void;
+  /** Where something is on screen right now, or null when out of view. */
+  screen(p: MapHit): { x: number; y: number; r: number } | null;
+  /** A short flourish at a system (arrival, sale, discovery...). */
+  ping(sys: number, tone: Tone): void;
 }

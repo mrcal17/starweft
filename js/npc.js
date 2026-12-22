@@ -38,7 +38,7 @@ const Npc = (() => {
   /** A conversation. Gossip is always true, and always about somewhere real.
    *  @param {State} s @param {Npc} n @param {number} sys where it happens @returns {Result} */
   function talk(s, n, sys) {
-    const first = n.met === 0, fresh = first || s.t - n.met > 70, charm = s.ships.some(x => x.sys === sys && x.mods.includes('kitchen')) ? 2 : 1;
+    const first = n.met === 0, fresh = first || s.t - n.met > 70, charm = 1 + Math.max(0, ...s.ships.filter(x => x.sys === sys && !x.leg).map(x => Fleet.stats(s, x).charm));
     const hello = line(s, n, n.bond >= 25 ? 'greetFriend' : n.bond <= -20 ? 'greetFoe' : 'greet', { NAME: n.name });
     n.met = s.t || 1;
     if (!fresh) return { ok: true, say: { npc: n.id, text: hello } };

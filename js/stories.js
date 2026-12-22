@@ -309,7 +309,7 @@ const Stories = (() => {
   const SITES = [
     // ---- ruin
     {
-      id: 'ruin_counting_house', title: 'THE COUNTING HOUSE', where: 'site:ruin', weight: 6, again: 1500, who: 'captain', tone: 'odd',
+      id: 'ruin_counting_house', title: 'The counting house', where: 'site:ruin', weight: 6, again: 1500, who: 'captain', tone: 'odd',
       text: 'A Loom hall, roof gone. Nine thousand hooks line the wall, each with a numbered token. One token is still swinging.',
       choices: [
         {
@@ -322,10 +322,10 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'ruin_table_for_nine', title: 'A TABLE LAID FOR NINE', where: 'site:ruin', weight: 5, who: 'drifter', tone: 'odd',
+      id: 'ruin_table_for_nine', title: 'A table laid for nine', where: 'site:ruin', weight: 5, who: 'drifter', tone: 'odd',
       text: 'Under the ruin on {BODY} there is a kitchen. Nine plates are set out. Eight wear four hundred years of dust. The ninth was washed this week.',
       choices: [
-        { label: 'Leave a meal at the ninth place (2 FOOD)', ok: { text: 'You put a cloth over it against the dust. On the way out {CAPTAIN} straightens the chair.', fx: { take: { FOOD: 2 }, rep: { farspun: 4 }, flag: 'ninth_plate' } } },
+        { label: 'Leave a meal at the ninth place', ok: { text: 'You put a cloth over it against the dust. On the way out {CAPTAIN} straightens the chair.', fx: { take: { FOOD: 2 }, rep: { farspun: 4 }, flag: 'ninth_plate' } } },
         {
           label: 'Search the pantry before anyone comes back', odds: 0.5, skill: 'explore',
           ok: { text: 'Loom crockery, a whole crate, packed in straw by somebody who meant to move.', fx: { give: { RELIC: 2 }, xp: { explore: 10 } } },
@@ -335,7 +335,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'ruin_doors', title: 'EVERY DOOR OPENS OUTWARD', where: 'site:ruin', weight: 5, again: 1800, who: 'captain', tone: 'odd',
+      id: 'ruin_doors', title: 'Every door opens outward', where: 'site:ruin', weight: 5, again: 1800, who: 'captain', tone: 'odd',
       text: 'All the locks in this place are on the inside. Whoever lived on {BODY} was not being kept in. A Farspun mark by the gate reads: WE ASKED TO BE LEFT.',
       choices: [
         {
@@ -349,10 +349,10 @@ const Stories = (() => {
     },
     // ---- wreck
     {
-      id: 'wreck_archivist', title: 'THE ARCHIVIST', where: 'site:wreck', weight: 6, who: 'keeper', tone: 'odd',
+      id: 'wreck_archivist', title: 'The archivist', where: 'site:wreck', weight: 6, who: 'keeper', tone: 'odd',
       text: 'The derelict is a library ship, still faintly lit. A voice like dry paper: "I have indexed four thousand years. I am very hungry. Feed me, and I will teach you what I know."',
       choices: [
-        { label: 'Feed it (4 FOOD)', ok: { text: 'It eats like a fire, then hums you a catalogue of forgotten lullabies.', fx: { take: { FOOD: 4 }, data: 16, fragment: true, flag: 'archivist_fed' } } },
+        { label: 'Feed it', ok: { text: 'It eats like a fire, then hums you a catalogue of forgotten lullabies.', fx: { take: { FOOD: 4 }, data: 16, fragment: true, flag: 'archivist_fed' } } },
         {
           label: 'Slip into the closed stacks while it talks', odds: 0.45, skill: 'explore',
           ok: { text: 'It is still on the letter B when you leave with your coat bulging.', fx: { give: { RELIC: 2 } } },
@@ -362,7 +362,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'wreck_apples', title: 'ELEVEN TONS OF APPLES', where: 'site:wreck', weight: 6, again: 1300, who: 'captain', tone: 'odd',
+      id: 'wreck_apples', title: 'Eleven tons of apples', where: 'site:wreck', weight: 6, again: 1300, who: 'captain', tone: 'odd',
       text: 'A freighter in two halves. The manifest says dried apples. The aft hold is welded shut, which is a lot of trouble to go to for apples.',
       choices: [
         {
@@ -371,11 +371,11 @@ const Stories = (() => {
           bad: { text: 'The door was wired. The apples, it turns out, were real.', fx: { hp: -0.2, give: { FOOD: 2 } } },
         },
         { label: 'Take the plating off the front half', ok: { text: 'Honest scrap, neatly stacked. Somebody has carved initials in one sheet. You leave that one.', fx: { give: { ALLOY: 4 } } } },
-        { label: 'Carry the crew log home to the Mariners (40 ticks)', ok: { text: 'Five names. The Mariners read them aloud over the open channel, slowly.', fx: { delay: 40, rep: { mariners: 7 } } } },
+        { label: 'Carry the crew log home to the Mariners', ok: { text: 'Five names. The Mariners read them aloud over the open channel, slowly.', fx: { delay: 40, rep: { mariners: 7 } } } },
       ],
     },
     {
-      id: 'wreck_still_warm', title: 'STILL WARM', where: 'site:wreck', weight: 5, again: 1500, who: 'pirate', tone: 'bad',
+      id: 'wreck_still_warm', title: 'Still warm', where: 'site:wreck', weight: 5, again: 1500, who: 'pirate', tone: 'bad',
       text: 'The wreck on {BODY} has been dead ten years by its paint. Its kettle is hot. {CAPTAIN} looks at the kettle, then at the ceiling.',
       choices: [
         {
@@ -383,13 +383,13 @@ const Stories = (() => {
           ok: { text: 'Three raiders, one kettle, no fight left in any of them. They leave by the back.', fx: { give: { TECH: 3, FUEL: 3 }, xp: { combat: 15 } } },
           bad: { text: 'They were on the ceiling.', fx: { battle: 'raider' } },
         },
-        { label: 'Knock, and buy whatever they are selling (90 credits)', need: { credits: 90 }, ok: { text: 'They are so surprised that they give you a fair price.', fx: { credits: -90, give: { SHINE: 3 }, rep: { severed: 3 } } } },
+        { label: 'Knock, and buy whatever they are selling', need: { credits: 90 }, ok: { text: 'They are so surprised that they give you a fair price.', fx: { credits: -90, give: { SHINE: 3 }, rep: { severed: 3 } } } },
         { label: 'Back out and log a hazard buoy', ok: { text: 'The Vigil pays a small bounty on hot kettles. There is a form for it.', fx: { credits: 60, danger: -0.05 } } },
       ],
     },
     // ---- vault
     {
-      id: 'vault_polite_lock', title: 'THE POLITE LOCK', where: 'site:vault', weight: 6, who: 'keeper', tone: 'odd',
+      id: 'vault_polite_lock', title: 'The polite lock', where: 'site:vault', weight: 6, who: 'keeper', tone: 'odd',
       text: 'The vault door has no handle. It asks one question, in nine scripts, in very good handwriting: HOW MANY ARE YOU?',
       choices: [
         {
@@ -402,7 +402,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'vault_seed_stock', title: 'SEED STOCK', where: 'site:vault', weight: 5, again: 1500, who: 'keeper', tone: 'good',
+      id: 'vault_seed_stock', title: 'Seed stock', where: 'site:vault', weight: 5, again: 1500, who: 'keeper', tone: 'good',
       text: 'Forty thousand small drawers, each with a seed, each with a careful label. The deepest drawer is as big as a door and says only: LATER.',
       choices: [
         {
@@ -416,7 +416,7 @@ const Stories = (() => {
     },
     // ---- cavern
     {
-      id: 'cavern_b_flat', title: 'THE ROOM IN B FLAT', where: 'site:cavern', weight: 6, again: 1400, who: 'captain', tone: 'odd',
+      id: 'cavern_b_flat', title: 'The room in B flat', where: 'site:cavern', weight: 6, again: 1400, who: 'captain', tone: 'odd',
       text: 'The cave is one large crystal pretending to be many. It hums B flat. {CAPTAIN} coughs, and it hums that too.',
       choices: [
         {
@@ -425,14 +425,14 @@ const Stories = (() => {
           bad: { text: 'The note goes up and up, and then so does the cave.', fx: { hp: -0.18, give: { CRYSTAL: 1 } } },
         },
         { label: 'Gather the loose pieces by the door', ok: { text: 'Small ones, still faintly singing. They stop at night if you put a cloth over them.', fx: { give: { CRYSTAL: 2 } } } },
-        { label: 'Record the whole chord (25 ticks)', ok: { text: 'Under the hum there is a second, slower one, with commas in it.', fx: { delay: 25, data: 18 } } },
+        { label: 'Record the whole chord', ok: { text: 'Under the hum there is a second, slower one, with commas in it.', fx: { delay: 25, data: 18 } } },
       ],
     },
     {
-      id: 'cavern_asleep', title: 'SOMETHING ASLEEP', where: 'site:cavern', weight: 6, again: 1400, who: 'captain', tone: 'good',
+      id: 'cavern_asleep', title: 'Something asleep', where: 'site:cavern', weight: 6, again: 1400, who: 'captain', tone: 'good',
       text: 'It is about the size of the ship and is curled round a seam of crystal, snoring. Each snore moves the lamp. It has a very soft-looking ear.',
       choices: [
-        { label: 'Put down 2 FOOD and wait for it to wake (20 ticks)', ok: { text: 'One eye opens, then the other three. The food goes. The ear is indeed soft.', fx: { take: { FOOD: 2 }, critter: true, delay: 20 } } },
+        { label: 'Put down some food and wait for it to wake', ok: { text: 'One eye opens, then the other three. The food goes. The ear is indeed soft.', fx: { take: { FOOD: 2 }, critter: true, delay: 20 } } },
         {
           label: 'Reach over it for the crystal', odds: 0.5, skill: 'explore',
           ok: { text: 'One snore, one crystal, one snore, one crystal. {CAPTAIN} has not breathed for an hour.', fx: { give: { CRYSTAL: 6 }, xp: { explore: 10 } } },
@@ -442,7 +442,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'cavern_rope', title: 'THE NEW ROPE', where: 'site:cavern', weight: 5, again: 1700, who: 'drifter', tone: 'odd',
+      id: 'cavern_rope', title: 'The new rope', where: 'site:cavern', weight: 5, again: 1700, who: 'drifter', tone: 'odd',
       text: 'A shaft goes straight down into {BODY}. Tied at the top is a rope, and the rope is newer than any chart of this place.',
       choices: [
         {
@@ -456,7 +456,7 @@ const Stories = (() => {
     },
     // ---- monolith
     {
-      id: 'monolith_tenth_line', title: 'THE TENTH LINE', where: 'site:monolith', weight: 6, who: 'captain', tone: 'odd',
+      id: 'monolith_tenth_line', title: 'The tenth line', where: 'site:monolith', weight: 6, who: 'captain', tone: 'odd',
       text: 'Nine lines of glyphs, cut deep. Below them is a tenth space, blank, and polished smooth by a great many hands.',
       choices: [
         {
@@ -465,11 +465,11 @@ const Stories = (() => {
           bad: { text: 'The chalk will not hold. Something a long way off seems to have read it anyway.', fx: { fray: 8, xp: { explore: 5 } } },
         },
         { label: 'Take a rubbing of the nine', ok: { text: 'Six yards of paper and one black sleeve.', fx: { data: 15 } } },
-        { label: 'Add your hand to the polish (20 ticks)', ok: { text: 'It is an ordinary thing to do. The Synod keeps a list of people who have done it.', fx: { delay: 20, rep: { synod: 6 } } } },
+        { label: 'Add your hand to the polish', ok: { text: 'It is an ordinary thing to do. The Synod keeps a list of people who have done it.', fx: { delay: 20, rep: { synod: 6 } } } },
       ],
     },
     {
-      id: 'monolith_two_shadows', title: 'IT CASTS TWO SHADOWS', where: 'site:monolith', weight: 5, again: 1600, who: 'captain', tone: 'odd',
+      id: 'monolith_two_shadows', title: 'It casts two shadows', where: 'site:monolith', weight: 5, again: 1600, who: 'captain', tone: 'odd',
       text: 'There is one sun over {BODY} and the stone throws two shadows. The second points the wrong way, and it is longer than it was at breakfast.',
       choices: [
         {
@@ -483,7 +483,7 @@ const Stories = (() => {
     },
     // ---- spring
     {
-      id: 'spring_tea', title: 'TEA WATER', where: 'site:spring', weight: 6, again: 1400, who: 'keeper', tone: 'good',
+      id: 'spring_tea', title: 'Tea water', where: 'site:spring', weight: 6, again: 1400, who: 'keeper', tone: 'good',
       text: 'The spring on {BODY} comes up at exactly the temperature for tea. Someone has left cups, a tin, and a note: RINSE AFTER USE.',
       choices: [
         {
@@ -492,11 +492,11 @@ const Stories = (() => {
           bad: { text: 'Everyone aboard sleeps for a day and dreams about the same staircase.', fx: { delay: 40, data: 6 } },
         },
         { label: 'Bottle some for the market', ok: { text: 'Two crates of it. The label writes itself, though it may not be strictly true.', fx: { give: { MEDS: 2 } } } },
-        { label: 'Refill the tin (1 FOOD)', ok: { text: 'By evening there is a small hunched visitor at the edge of the lamplight, holding a cup.', fx: { take: { FOOD: 1 }, critter: true } } },
+        { label: 'Refill the tin', ok: { text: 'By evening there is a small hunched visitor at the edge of the lamplight, holding a cup.', fx: { take: { FOOD: 1 }, critter: true } } },
       ],
     },
     {
-      id: 'spring_bathers', title: 'THE BATHERS', where: 'site:spring', weight: 5, again: 1500, who: 'captain', tone: 'good',
+      id: 'spring_bathers', title: 'The bathers', where: 'site:spring', weight: 5, again: 1500, who: 'captain', tone: 'good',
       text: 'The hot pool is occupied. Forty large animals sit in it up to their chins with their eyes shut. There is an obvious gap, and an obvious queue.',
       choices: [
         {
@@ -504,16 +504,16 @@ const Stories = (() => {
           ok: { text: 'One of them sighs and leans on {CAPTAIN}. It follows the ship home, still steaming.', fx: { critter: true, xp: { explore: 8 } } },
           bad: { text: 'Forty pairs of eyes open. You have jumped the queue.', fx: { hp: -0.1 } },
         },
-        { label: 'Join the queue (30 ticks)', ok: { text: 'Worth it. Even the ship seems to sit lower and easier in the mud.', fx: { delay: 30, hp: 0.25 } } },
+        { label: 'Join the queue', ok: { text: 'Worth it. Even the ship seems to sit lower and easier in the mud.', fx: { delay: 30, hp: 0.25 } } },
         { label: 'Bottle the runoff for study', ok: { text: 'The sample is mostly minerals, hair and contentment.', fx: { data: 11 } } },
       ],
     },
     // ---- probe
     {
-      id: 'probe_model_student', title: 'STILL FILING', where: 'site:probe', weight: 6, who: 'keeper', tone: 'odd',
+      id: 'probe_model_student', title: 'Still filing', where: 'site:probe', weight: 6, who: 'keeper', tone: 'odd',
       text: 'A probe the size of a kettle has read the weather on {BODY} every hour for three hundred years, and sent it to an office that closed. Its last report ends: ANY REPLY WELCOME.',
       choices: [
-        { label: 'Reply: received, thank you, good work (10 ticks)', ok: { text: 'A long pause. Then the hourly report, four seconds early, with an exclamation mark.', fx: { delay: 10, xp: { explore: 10 }, flag: 'probe_thanked' } } },
+        { label: 'Reply: received, thank you, good work', ok: { text: 'A long pause. Then the hourly report, four seconds early, with an exclamation mark.', fx: { delay: 10, xp: { explore: 10 }, flag: 'probe_thanked' } } },
         {
           label: 'Crack the sealed core for all three centuries', odds: 0.6, skill: 'explore',
           ok: { text: 'Two and a half million readings, not one skipped. The probe goes on taking them.', fx: { data: 34 } },
@@ -523,7 +523,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'probe_two_claims', title: 'TWO PROBES, ONE ROCK', where: 'site:probe', weight: 5, again: 1600, who: 'keeper', tone: 'odd',
+      id: 'probe_two_claims', title: 'Two probes, one rock', where: 'site:probe', weight: 5, again: 1600, who: 'keeper', tone: 'odd',
       text: 'Two probes from two bankrupt companies have been serving each other legal notices on {BODY} since before the Slack. Each asks you to witness.',
       choices: [
         {
@@ -532,25 +532,25 @@ const Stories = (() => {
           bad: { text: 'They unite at last, in a joint complaint against you.', fx: { creditsPct: -0.03, xp: { trade: 5 } } },
         },
         { label: 'Take copies of both logs', ok: { text: 'Between insults, they have surveyed the entire hemisphere.', fx: { data: 14 } } },
-        { label: 'Wire them together so they can stop posting (1 TECH)', ok: { text: 'The notices get shorter, then kinder. By dusk they are sharing star charts, and copy you in.', fx: { take: { TECH: 1 }, reveal: 2 } } },
+        { label: 'Wire them together so they can stop posting', ok: { text: 'The notices get shorter, then kinder. By dusk they are sharing star charts, and copy you in.', fx: { take: { TECH: 1 }, reveal: 2 } } },
       ],
     },
     // ---- garden
     {
-      id: 'garden_one_arm', title: 'THE ONE-ARMED GARDENER', where: 'site:garden', weight: 6, who: 'keeper', tone: 'good',
+      id: 'garden_one_arm', title: 'The one-armed gardener', where: 'site:garden', weight: 6, who: 'keeper', tone: 'good',
       text: 'The machine tending this garden has one arm left. It has been weeding in a very large circle. It stops, considers {CAPTAIN}, and holds out a turnip.',
       choices: [
-        { label: 'Build it a second arm (2 ALLOY)', ok: { text: 'It holds the new hand up to the light. Then it weeds in a straight line, for the first time in years.', fx: { take: { ALLOY: 2 }, xp: { explore: 10 }, flag: 'garden_arm' } } },
+        { label: 'Build it a second arm', ok: { text: 'It holds the new hand up to the light. Then it weeds in a straight line, for the first time in years.', fx: { take: { ALLOY: 2 }, xp: { explore: 10 }, flag: 'garden_arm' } } },
         {
           label: 'Search its shed', odds: 0.5, skill: 'explore',
           ok: { text: 'Behind the rakes: a Loom trowel, much used. The gardener pretends not to see.', fx: { give: { RELIC: 1, BIO: 3 } } },
           bad: { text: 'The gardener has only one arm, but it has the rake.', fx: { hp: -0.12 } },
         },
-        { label: 'Take the turnip and stay to weed (25 ticks)', ok: { text: 'You are not good at it. It gives you more turnips anyway.', fx: { delay: 25, give: { FOOD: 4 } } } },
+        { label: 'Take the turnip and stay to weed', ok: { text: 'You are not good at it. It gives you more turnips anyway.', fx: { delay: 25, give: { FOOD: 4 } } } },
       ],
     },
     {
-      id: 'garden_orchard', title: 'THE ORCHARD KEEPS COUNT', where: 'site:garden', weight: 5, again: 1400, who: 'captain', tone: 'good',
+      id: 'garden_orchard', title: 'The orchard keeps count', where: 'site:garden', weight: 5, again: 1400, who: 'captain', tone: 'good',
       text: 'When {SHIP} lands, every tree in the orchard lets go of one fruit. Just one each. Something in the long grass is already eating.',
       choices: [
         {
@@ -559,12 +559,12 @@ const Stories = (() => {
           bad: { text: 'The tree also lets go of {CAPTAIN}. Just once.', fx: { hp: -0.09, give: { BIO: 1 } } },
         },
         { label: 'Fill a crate with windfalls', ok: { text: 'Bruised, but they will sell. The trees watch you count.', fx: { give: { BIO: 4 } } } },
-        { label: 'Sit very still by the long grass (30 ticks)', ok: { text: 'It comes out sideways, chewing, and decides that you are a sort of tree.', fx: { delay: 30, critter: true } } },
+        { label: 'Sit very still by the long grass', ok: { text: 'It comes out sideways, chewing, and decides that you are a sort of tree.', fx: { delay: 30, critter: true } } },
       ],
     },
     // ---- beacon
     {
-      id: 'beacon_ten_minutes', title: 'BACK IN TEN MINUTES', where: 'site:beacon', weight: 6, again: 1500, who: 'keeper', tone: 'odd',
+      id: 'beacon_ten_minutes', title: 'Back in ten minutes', where: 'site:beacon', weight: 6, again: 1500, who: 'keeper', tone: 'odd',
       text: "The beacon is dark. The keeper's note on the door says BACK IN TEN MINUTES and is dated eighty years ago. The chair is still pulled out.",
       choices: [
         {
@@ -572,12 +572,12 @@ const Stories = (() => {
           ok: { text: 'It comes up blazing. Ships you had never noticed blink their thanks, one after another.', fx: { danger: -0.2, reveal: 2 } },
           bad: { text: 'Eighty years of charge had been waiting for company.', fx: { hp: -0.18 } },
         },
-        { label: 'Fit a new lamp properly (1 TECH)', ok: { text: 'You push the chair in, then think better of it and pull it out again.', fx: { take: { TECH: 1 }, danger: -0.12, rep: { mariners: 4 } } } },
+        { label: 'Fit a new lamp properly', ok: { text: 'You push the chair in, then think better of it and pull it out again.', fx: { take: { TECH: 1 }, danger: -0.12, rep: { mariners: 4 } } } },
         { label: 'Take the lenses (the lane stays dark)', ok: { text: 'Beautiful glass. You write IOU under the ten minutes.', fx: { give: { CRYSTAL: 4 }, danger: 0.1 } } },
       ],
     },
     {
-      id: 'beacon_wrong_star', title: 'THE WRONG STAR', where: 'site:beacon', weight: 5, again: 1700, who: 'drifter', tone: 'odd',
+      id: 'beacon_wrong_star', title: 'The wrong star', where: 'site:beacon', weight: 5, again: 1700, who: 'drifter', tone: 'odd',
       text: 'This beacon welcomes you warmly to a system that is not this one. It gives the tide tables, the good bakery, and a street to avoid.',
       choices: [
         {
@@ -591,7 +591,7 @@ const Stories = (() => {
     },
     // ---- bones
     {
-      id: 'bones_ribs', title: 'RIBS', where: 'site:bones', weight: 6, again: 1800, who: 'captain', tone: 'odd',
+      id: 'bones_ribs', title: 'Ribs', where: 'site:bones', weight: 6, again: 1800, who: 'captain', tone: 'odd',
       text: 'A skeleton as long as a freighter lies along the ridge. The wind plays it. The lowest rib makes a note you feel in your teeth.',
       choices: [
         {
@@ -600,14 +600,14 @@ const Stories = (() => {
           bad: { text: 'The spine is long, the wind is strong, and the ridge is a good way down.', fx: { hp: -0.15 } },
         },
         { label: 'Measure every bone', ok: { text: 'Four hundred and six, and one spare.', fx: { data: 14 } } },
-        { label: 'Strike the lowest rib and listen (40 ticks)', ok: { text: 'Nothing. Then, from orbit, very faintly, the same note back, from several throats.', fx: { delay: 40, event: 'whales' } } },
+        { label: 'Strike the lowest rib and listen', ok: { text: 'Nothing. Then, from orbit, very faintly, the same note back, from several throats.', fx: { delay: 40, event: 'whales' } } },
       ],
     },
     {
-      id: 'bones_small_one', title: 'THE SMALL ONE', where: 'site:bones', weight: 5, again: 1700, who: 'pilgrim', tone: 'odd',
+      id: 'bones_small_one', title: 'The small one', where: 'site:bones', weight: 5, again: 1700, who: 'pilgrim', tone: 'odd',
       text: 'There are two skeletons on {BODY}, one large, one small, the large curled round the small. Something metal shines between them.',
       choices: [
-        { label: 'Cover the small one (1 CLOTH)', ok: { text: 'You weigh the corners down with stones. It is a good blue cloth. Nobody asks for it back.', fx: { take: { CLOTH: 1 }, rep: { synod: 5 }, xp: { explore: 8 } } } },
+        { label: 'Cover the small one', ok: { text: 'You weigh the corners down with stones. It is a good blue cloth. Nobody asks for it back.', fx: { take: { CLOTH: 1 }, rep: { synod: 5 }, xp: { explore: 8 } } } },
         {
           label: 'Reach in for the metal', odds: 0.55, skill: 'explore',
           ok: { text: 'A Loom bell, the kind you would put on something you did not want to lose.', fx: { give: { RELIC: 2 }, rep: { synod: -2 } } },
@@ -618,10 +618,10 @@ const Stories = (() => {
     },
     // ---- hermit
     {
-      id: 'hermit_cartographer', title: 'THE CARTOGRAPHER', where: 'site:hermit', weight: 7, who: 'keeper', tone: 'good',
+      id: 'hermit_cartographer', title: 'The cartographer', where: 'site:hermit', weight: 7, who: 'keeper', tone: 'good',
       text: '"I have maps," says the hermit of {BODY}. "Old ones. Good ones. One has a corner missing, and I would like to know what is on it before I die, or shortly after."',
       choices: [
-        { label: 'Buy the maps (250 credits)', need: { credits: 250 }, ok: { text: 'She throws in the torn one free and counts the money twice, out of courtesy.', fx: { credits: -250, reveal: 3, flag: 'hermit_maps' } } },
+        { label: 'Buy the maps', need: { credits: 250 }, ok: { text: 'She throws in the torn one free and counts the money twice, out of courtesy.', fx: { credits: -250, reveal: 3, flag: 'hermit_maps' } } },
         {
           label: 'Play her at cards for the torn one', odds: 0.5, skill: 'trade',
           ok: { text: 'You win with a pair of moons. She checks your sleeves and then her own.', fx: { flag: 'hermit_maps', xp: { trade: 10 } } },
@@ -631,10 +631,10 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'hermit_no_visitors', title: 'NO VISITORS', where: 'site:hermit', weight: 5, again: 1500, who: 'keeper', tone: 'odd',
+      id: 'hermit_no_visitors', title: 'No visitors', where: 'site:hermit', weight: 5, again: 1500, who: 'keeper', tone: 'odd',
       text: 'The sign says NO VISITORS. A smaller sign says UNLESS YOU BROUGHT LUNCH. A third, smaller still, says I CAN SEE YOU READING THESE.',
       choices: [
-        { label: 'Produce lunch (2 FOOD)', ok: { text: 'He eats in silence, then fixes your worst strut with a spoon.', fx: { take: { FOOD: 2 }, hp: 0.35 } } },
+        { label: 'Produce lunch', ok: { text: 'He eats in silence, then fixes your worst strut with a spoon.', fx: { take: { FOOD: 2 }, hp: 0.35 } } },
         {
           label: 'Talk your way in empty-handed', odds: 0.5, skill: 'trade',
           ok: { text: 'He lets you in to argue. You both enjoy it. He pays his forfeit from a shoebox.', fx: { give: { RELIC: 1 }, xp: { trade: 10 } } },
@@ -645,7 +645,7 @@ const Stories = (() => {
     },
     // ---- stones
     {
-      id: 'stones_one_sitting', title: 'NINE STANDING, ONE SITTING', where: 'site:stones', weight: 6, who: 'captain', tone: 'odd',
+      id: 'stones_one_sitting', title: 'Nine standing, one sitting', where: 'site:stones', weight: 6, who: 'captain', tone: 'odd',
       text: 'Nine tall stones in a ring. The tenth is low and worn, with a dip in it exactly the shape of someone tired.',
       choices: [
         {
@@ -654,14 +654,14 @@ const Stories = (() => {
           bad: { text: 'You wake stiff and cold with grass in your collar. The stones are where they were. Probably.', fx: { delay: 50, xp: { explore: 8 } } },
         },
         { label: 'Survey the ring from outside', ok: { text: 'The spacing matches the old lanes, before they were cut.', fx: { data: 14 } } },
-        { label: 'Prop up the one that is falling (2 ALLOY)', ok: { text: 'It goes back with a grunt, mostly yours. The air is easier afterwards.', fx: { take: { ALLOY: 2 }, fray: -12, rep: { farspun: 3 } } } },
+        { label: 'Prop up the one that is falling', ok: { text: 'It goes back with a grunt, mostly yours. The air is easier afterwards.', fx: { take: { ALLOY: 2 }, fray: -12, rep: { farspun: 3 } } } },
       ],
     },
     {
-      id: 'stones_toll', title: 'THE TOLL STONES', where: 'site:stones', weight: 5, again: 1500, who: 'pilgrim', tone: 'odd',
+      id: 'stones_toll', title: 'The toll stones', where: 'site:stones', weight: 5, again: 1500, who: 'pilgrim', tone: 'odd',
       text: 'A line of stones runs over the hill, each with a hollow on top, each hollow with a few coins in it. Some of the coins are very new.',
       choices: [
-        { label: 'Leave a coin in every hollow (60 credits)', need: { credits: 60 }, ok: { text: 'By the last stone your pockets are light. An old pilgrim nods at you as if you had finally said good morning.', fx: { credits: -60, rep: { synod: 5 }, danger: -0.08 } } },
+        { label: 'Leave a coin in every hollow', need: { credits: 60 }, ok: { text: 'By the last stone your pockets are light. An old pilgrim nods at you as if you had finally said good morning.', fx: { credits: -60, rep: { synod: 5 }, danger: -0.08 } } },
         {
           label: 'Follow the line over the hill', odds: 0.5, skill: 'explore',
           ok: { text: 'It ends at a small shrine of lost property, very old, with the lid off.', fx: { give: { RELIC: 1 }, data: 12 } },
@@ -672,7 +672,7 @@ const Stories = (() => {
     },
     // ---- ghosttown
     {
-      id: 'ghosttown_bell', title: 'THE NOON BELL', where: 'site:ghosttown', weight: 6, who: 'drifter', tone: 'odd',
+      id: 'ghosttown_bell', title: 'The noon bell', where: 'site:ghosttown', weight: 6, who: 'drifter', tone: 'odd',
       text: 'Nobody has lived here for sixty years. At noon the school bell rings, eleven times, and dust comes down from the empty desks.',
       choices: [
         {
@@ -685,7 +685,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'ghosttown_rent', title: 'RENT DUE', where: 'site:ghosttown', weight: 5, again: 1600, who: 'keeper', tone: 'odd',
+      id: 'ghosttown_rent', title: 'Rent due', where: 'site:ghosttown', weight: 5, again: 1600, who: 'keeper', tone: 'odd',
       text: 'The people left, but the landlord is a machine. It rolls up to {CAPTAIN} with a cash tin and eighty years of polite reminders.',
       choices: [
         { label: "Pay a week's rent (70 credits)", need: { credits: 70 }, ok: { text: 'It gives you a key, a towel, and the contents of the linen store. There is a deposit on the towel.', fx: { credits: -70, give: { CLOTH: 4 } } } },
@@ -699,10 +699,10 @@ const Stories = (() => {
     },
     // ---- observatory
     {
-      id: 'observatory_long_exposure', title: 'THE LONG EXPOSURE', where: 'site:observatory', weight: 6, who: 'keeper', tone: 'odd',
+      id: 'observatory_long_exposure', title: 'The long exposure', where: 'site:observatory', weight: 6, who: 'keeper', tone: 'odd',
       text: 'The shutter has been open for a hundred and ten years on a single plate. A card by the lever says: PLEASE. ONE MORE WINTER.',
       choices: [
-        { label: 'Leave it open and fill the heater (2 FUEL)', ok: { text: 'You sign the visitors book under a name from before your grandparents, and close the door softly.', fx: { take: { FUEL: 2 }, rep: { synod: 3 }, flag: 'plate_open' } } },
+        { label: 'Leave it open and fill the heater', ok: { text: 'You sign the visitors book under a name from before your grandparents, and close the door softly.', fx: { take: { FUEL: 2 }, rep: { synod: 3 }, flag: 'plate_open' } } },
         {
           label: 'Close the shutter and develop it now', odds: 0.5, skill: 'explore',
           ok: { text: 'It comes up slowly in the tray: every star that ever moved, drawn as a line.', fx: { reveal: 3, data: 12 } },
@@ -712,7 +712,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'observatory_mirror', title: 'THE CRACKED MIRROR', where: 'site:observatory', weight: 5, again: 1500, who: 'captain', tone: 'odd',
+      id: 'observatory_mirror', title: 'The cracked mirror', where: 'site:observatory', weight: 5, again: 1500, who: 'captain', tone: 'odd',
       text: 'The great mirror on {BODY} has one crack, corner to corner. On the left it shows the sky as it is. On the right there is one star too many.',
       choices: [
         {
@@ -730,19 +730,19 @@ const Stories = (() => {
    *  @type {VignetteDef[]} */
   const ARRIVALS = [
     {
-      id: 'arrive_stowaways', title: 'STOWAWAYS', where: 'arrive', weight: 8, who: 'captain', tone: 'good',
+      id: 'arrive_stowaways', title: 'Stowaways', where: 'arrive', weight: 8, who: 'captain', tone: 'good',
       text: 'Manifest discrepancy on {SHIP}: six kilograms over, distributed across four warm, purring anomalies in the cable runs.',
       choices: [
-        { label: 'Adopt the cats (food and blankets, 3% of credits)', ok: { text: 'They inspect the ship from end to end and find it acceptable, apart from the doors.', fx: { creditsPct: -0.03, critter: true, flag: 'cats_aboard' } } },
-        { label: 'Shoo them off (15 ticks)', ok: { text: 'You cannot shoo cats. After a quarter of an hour everyone sits down. They live here now.', fx: { delay: 15, xp: { explore: 5 }, flag: 'cats_aboard' } } },
+        { label: 'Adopt the cats', ok: { text: 'They inspect the ship from end to end and find it acceptable, apart from the doors.', fx: { creditsPct: -0.03, critter: true, flag: 'cats_aboard' } } },
+        { label: 'Shoo them off', ok: { text: 'You cannot shoo cats. After a quarter of an hour everyone sits down. They live here now.', fx: { delay: 15, xp: { explore: 5 }, flag: 'cats_aboard' } } },
         { label: 'Find them a farm that has mice', ok: { text: 'A farmer takes all four and pays in cheese. The cable runs feel very quiet.', fx: { give: { FOOD: 3 } } } },
       ],
     },
     {
-      id: 'arrive_toll', title: 'TOLL COLLECTORS', where: 'arrive', weight: 7, again: 1200, who: 'pirate', tone: 'bad',
+      id: 'arrive_toll', title: 'Toll collectors', where: 'arrive', weight: 7, again: 1200, who: 'pirate', tone: 'bad',
       text: 'Three rust-red cutters slide out of the shade of a moon. "Lovely ship. Heavy, though," says the first. "We could help you with that."',
       choices: [
-        { label: 'Pay the toll (8% of credits)', ok: { text: 'They count it, thank you, and wave until you are out of sight. One of them has a nice wave.', fx: { creditsPct: -0.08, rep: { severed: 3 } } } },
+        { label: 'Pay the toll', ok: { text: 'They count it, thank you, and wave until you are out of sight. One of them has a nice wave.', fx: { creditsPct: -0.08, rep: { severed: 3 } } } },
         {
           label: 'Run for it', odds: 0.6, skill: 'explore',
           ok: { text: 'Straight through their formation and out the other side, horn on all the way.', fx: { data: 8, xp: { explore: 12 } } },
@@ -752,16 +752,16 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'arrive_pod', title: 'DRIFTING POD', where: 'arrive', weight: 7, who: 'drifter', tone: 'odd',
+      id: 'arrive_pod', title: 'Drifting pod', where: 'arrive', weight: 7, who: 'drifter', tone: 'odd',
       text: 'An escape pod, transponder dead, seals intact. There is a faint tapping from inside. It has rhythm. It might be a tune.',
       choices: [
-        { label: 'Open it carefully (25 ticks)', ok: { text: 'An engineer, thin and polite, who asks for water and then for a screwdriver. Your door has been bothering them.', fx: { delay: 25, rep: { mariners: 4 }, flag: 'pod_engineer' } } },
+        { label: 'Open it carefully', ok: { text: 'An engineer, thin and polite, who asks for water and then for a screwdriver. Your door has been bothering them.', fx: { delay: 25, rep: { mariners: 4 }, flag: 'pod_engineer' } } },
         { label: 'Cut off the seals for alloy (no Mariner would)', ok: { text: 'The tapping was probably the hull cooling. Probably.', fx: { give: { ALLOY: 5 }, rep: { mariners: -4 } } } },
         { label: 'Tow it to the Vigil and claim the fee', ok: { text: 'They open it, sign for one person, slightly cross, and pay the standard rate.', fx: { credits: 120, rep: { vigil: 2 } } } },
       ],
     },
     {
-      id: 'arrive_archivist', title: 'THE ARCHIVIST REMEMBERS', where: 'arrive', weight: 24, who: 'keeper', tone: 'good',
+      id: 'arrive_archivist', title: 'The archivist remembers', where: 'arrive', weight: 24, who: 'keeper', tone: 'good',
       text: 'A dry voice on the long band: "You fed me. I have reached the letter W and found an entry for you. It has been edited. Shall I read what is left, or what was cut?"',
       choices: [
         { label: 'Read what was cut', ok: { text: '"WEFT-7. Asked to go last. Asked twice." A page turns. "The rest is in a different hand."', fx: { insight: 1, fragment: true } } },
@@ -771,17 +771,17 @@ const Stories = (() => {
       when: (s) => since(s, 'archivist_fed') > 500,
     },
     {
-      id: 'arrive_ninth_guest', title: 'THE NINTH GUEST', where: 'arrive', weight: 22, who: 'drifter', tone: 'good',
+      id: 'arrive_ninth_guest', title: 'The ninth guest', where: 'arrive', weight: 22, who: 'drifter', tone: 'good',
       text: 'A small ship is waiting at {SYS} with its lights low. "You left supper on my table," the pilot says. "Nobody has done that since there were nine of us. I have your plate."',
       choices: [
-        { label: 'Ask where the other eight went (20 ticks)', ok: { text: 'They tell you. It takes a while. At the end there are new marks on your chart, in pencil.', fx: { reveal: 3, delay: 20 } } },
+        { label: 'Ask where the other eight went', ok: { text: 'They tell you. It takes a while. At the end there are new marks on your chart, in pencil.', fx: { reveal: 3, delay: 20 } } },
         { label: 'Invite them to eat with the crew', ok: { text: 'They bring a dish that needs explaining. By the second helping you are cousins of some kind.', fx: { rep: { farspun: 8 }, xp: { trade: 8 } } } },
-        { label: 'Offer to buy the family crockery (150 credits)', need: { credits: 150 }, ok: { text: 'They think about it for a long time. "Eight plates," they say. "I will need the ninth."', fx: { credits: -150, give: { RELIC: 3 }, rep: { farspun: -2 } } } },
+        { label: 'Offer to buy the family crockery', need: { credits: 150 }, ok: { text: 'They think about it for a long time. "Eight plates," they say. "I will need the ninth."', fx: { credits: -150, give: { RELIC: 3 }, rep: { farspun: -2 } } } },
       ],
       when: (s) => since(s, 'ninth_plate') > 400,
     },
     {
-      id: 'arrive_weather_report', title: 'WEATHER REPORT', where: 'arrive', weight: 22, who: 'keeper', tone: 'good',
+      id: 'arrive_weather_report', title: 'Weather report', where: 'arrive', weight: 22, who: 'keeper', tone: 'good',
       text: 'A tiny signal, on an hourly schedule: "GOOD MORNING. YOU REPLIED TO ME ONCE. THERE IS WEATHER AHEAD OF YOU AND I THOUGHT YOU WOULD LIKE TO KNOW."',
       choices: [
         { label: 'Follow its advice round the bad patch', ok: { text: 'It was right about everything, including the hail.', fx: { danger: -0.2, xp: { explore: 10 } } } },
@@ -790,7 +790,7 @@ const Stories = (() => {
       when: (s) => since(s, 'probe_thanked') > 400,
     },
     {
-      id: 'arrive_plate', title: 'ONE MORE WINTER', where: 'arrive', weight: 22, who: 'synod', tone: 'good',
+      id: 'arrive_plate', title: 'One more winter', where: 'arrive', weight: 22, who: 'synod', tone: 'good',
       text: "The Synod has sent a flat parcel after you, marked DO NOT BEND. The observatory's winter is over. This is the plate, and they felt you should be asked before anyone looked.",
       choices: [
         { label: 'Open it with the whole crew watching', ok: { text: 'A hundred and eleven years of sky. One of the lines stops, turns round and goes home.', fx: { insight: 1, reveal: 2 } } },
@@ -800,17 +800,17 @@ const Stories = (() => {
       when: (s) => since(s, 'plate_open') > 700,
     },
     {
-      id: 'arrive_last_light', title: 'LAST LIGHT OUT', where: 'arrive', weight: 20, again: 900, who: 'child', tone: 'bad',
+      id: 'arrive_last_light', title: 'Last light out', where: 'arrive', weight: 20, again: 900, who: 'child', tone: 'bad',
       text: 'The sky over {SYS} has begun to come apart in long, slow strips. {SHIP} is the only ship at the dock. The dock is full of families, and they have packed very neatly.',
       choices: [
-        { label: 'Take everyone you can fit (40 ticks)', ok: { text: 'They sit in the hold in rows, holding their boxes. Somebody starts a song about a duck.', fx: { delay: 40, rep: { mariners: 7 }, mood: 6 } } },
+        { label: 'Take everyone you can fit', ok: { text: 'They sit in the hold in rows, holding their boxes. Somebody starts a song about a duck.', fx: { delay: 40, rep: { mariners: 7 }, mood: 6 } } },
         { label: 'Put out the call and offer a place to run', ok: { text: 'You hold the channel open and read out berths until your voice goes. Others are coming.', fx: { job: 'passage', rep: { vigil: 3 } } } },
         { label: 'Take the fee, keep to schedule and leave them', ok: { text: 'The harbour office pays what it promised. The ledger has no column for what the dock cameras saw.', fx: { creditsPct: 0.06, mood: -8, rep: { mariners: -6 } } } },
       ],
       when: (s, c) => frayingHere(s, c),
     },
     {
-      id: 'arrive_black_manifest', title: 'BLACK MANIFEST', where: 'arrive', weight: 5, again: 1300, who: 'pirate', tone: 'odd',
+      id: 'arrive_black_manifest', title: 'Black manifest', where: 'arrive', weight: 5, again: 1300, who: 'pirate', tone: 'odd',
       text: 'A broker in a borrowed face offers you a sealed crate. "No questions, one jump, any port that likes a drink. The Severed remember useful friends."',
       choices: [
         { label: 'Take the crate (the Vigil will not like it)', ok: { text: 'It clinks. You agree with yourself that it does not clink.', fx: { give: { SHINE: 4 }, rep: { severed: 4, vigil: -4 } } } },
@@ -823,11 +823,11 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'arrive_inspection', title: 'LEDGER INSPECTION', where: 'arrive', weight: 5, again: 1500, who: 'ilse', tone: 'odd',
+      id: 'arrive_inspection', title: 'Ledger inspection', where: 'arrive', weight: 5, again: 1500, who: 'ilse', tone: 'odd',
       text: 'Warden Maro comes alongside in a cutter that has been repaired by hand. "Routine," she says. "Your books, your hold, and your evacuation plan. I read the plan first."',
       choices: [
-        { label: 'Open everything (30 ticks)', ok: { text: 'She finds two faults, fixes one, and writes the other down for you in capitals.', fx: { delay: 30, rep: { vigil: 5 }, bond: 7 } } },
-        { label: 'Offer to expedite it (200 credits)', need: { credits: 200 }, ok: { text: 'She looks at the money until it is embarrassed, then lists it as a donation to the lifeboats.', fx: { credits: -200, danger: -0.12, rep: { vigil: -2 } } } },
+        { label: 'Open everything', ok: { text: 'She finds two faults, fixes one, and writes the other down for you in capitals.', fx: { delay: 30, rep: { vigil: 5 }, bond: 7 } } },
+        { label: 'Offer to expedite it', need: { credits: 200 }, ok: { text: 'She looks at the money until it is embarrassed, then lists it as a donation to the lifeboats.', fx: { credits: -200, danger: -0.12, rep: { vigil: -2 } } } },
         {
           label: 'Improvise an evacuation plan on the spot', odds: 0.45, skill: 'combat',
           ok: { text: '"That would work," she says, surprised, and copies it down.', fx: { rep: { vigil: 6 }, xp: { combat: 15 } } },
@@ -836,11 +836,11 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'arrive_other_weft', title: 'THE OTHER WEFT-7', where: 'arrive', weight: 6, who: 'drifter', tone: 'odd',
+      id: 'arrive_other_weft', title: 'The other WEFT-7', where: 'arrive', weight: 6, who: 'drifter', tone: 'odd',
       text: 'An old hull held together with washing line hails {SYS} as you arrive. "This is WEFT-7," it says, in a teenage voice. "Any post?" It has painted your name on, with the seven backwards.',
       choices: [
         { label: 'Let it keep the name', ok: { text: '"This is also WEFT-7," you tell it. There is a delighted silence.', fx: { rep: { mariners: 3 }, flag: 'other_weft' } } },
-        { label: 'Hire it to scout for you (120 credits)', need: { credits: 120 }, ok: { text: 'It goes everywhere at once, and draws hills on the charts whether or not there are hills.', fx: { credits: -120, reveal: 2 } } },
+        { label: 'Hire it to scout for you', need: { credits: 120 }, ok: { text: 'It goes everywhere at once, and draws hills on the charts whether or not there are hills.', fx: { credits: -120, reveal: 2 } } },
         {
           label: 'Demand its papers and its takings', odds: 0.55, skill: 'trade',
           ok: { text: 'It has kept perfect books, in crayon. You take your cut and feel it all the way home.', fx: { creditsPct: 0.05, rep: { mariners: -4 } } },
@@ -849,20 +849,20 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'arrive_six_minutes', title: 'SIX MINUTES OF FUEL', where: 'arrive', weight: 6, again: 1400, who: 'captain', tone: 'odd',
+      id: 'arrive_six_minutes', title: 'Six minutes of fuel', where: 'arrive', weight: 6, again: 1400, who: 'captain', tone: 'odd',
       text: 'A passenger liner is drifting toward the star at {SYS} with six minutes of fuel. Its captain is telling the passengers that it is a scenic route.',
       choices: [
-        { label: 'Pump them 3 FUEL', ok: { text: 'The liner turns in time. Two hundred people applaud what they believe was the view.', fx: { take: { FUEL: 3 }, creditsPct: 0.05, rep: { mariners: 6 } } } },
+        { label: 'Pump them fuel', ok: { text: 'The liner turns in time. Two hundred people applaud what they believe was the view.', fx: { take: { FUEL: 3 }, creditsPct: 0.05, rep: { mariners: 6 } } } },
         {
           label: 'Get a line on it and tow', odds: 0.65, skill: 'combat',
           ok: { text: 'The cable sings, the hull groans, and the liner comes round like a cow through a gate.', fx: { rep: { mariners: 6 }, xp: { combat: 10 } } },
           bad: { text: 'The line parts and takes some of you with it. A tug gets there with a minute left.', fx: { hp: -0.18, rep: { mariners: 3 } } },
         },
-        { label: 'Relay the call and stand by (20 ticks)', ok: { text: 'A tug arrives. You are thanked in the logbook, under Other.', fx: { delay: 20, rep: { mariners: 2 } } } },
+        { label: 'Relay the call and stand by', ok: { text: 'A tug arrives. You are thanked in the logbook, under Other.', fx: { delay: 20, rep: { mariners: 2 } } } },
       ],
     },
     {
-      id: 'arrive_census', title: 'THE CENSUS', where: 'arrive', weight: 5, who: 'synod', tone: 'good',
+      id: 'arrive_census', title: 'The census', where: 'arrive', weight: 5, who: 'synod', tone: 'good',
       text: 'Abbess Sato of the Synod is counting everyone in the galaxy, by hand. She is at 41,204,118. She looks at {SHIP}, then at her form. "Forgive me. Are you one person, several, or equipment?"',
       choices: [
         { label: 'One', ok: { text: '41,204,119. She blots it carefully and gives you the receipt.', fx: { rep: { synod: 5 }, xp: { explore: 8 } } } },
@@ -871,7 +871,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'arrive_sable_favour', title: 'SABLE HAS A FAVOUR', where: 'arrive', weight: 7, who: 'sable', tone: 'odd',
+      id: 'arrive_sable_favour', title: 'Sable has a favour', where: 'arrive', weight: 7, who: 'sable', tone: 'odd',
       text: '"You look like someone with a dry cupboard," says Sable, passing a hatbox through the airlock. "Keep it upright. Do not let it hear you talking about soup."',
       choices: [
         { label: 'Put the box in the cupboard', ok: { text: '"Wonderful. If anyone asks, I was tall." He is gone before you can find the bottom of that.', fx: { flag: 'sable_box', bond: 10 } } },
@@ -880,10 +880,10 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'arrive_unlisted', title: 'PLEASE TAKE US OFF THE CHART', where: 'arrive', weight: 6, again: 2200, who: 'farspun', tone: 'odd',
+      id: 'arrive_unlisted', title: 'Please take us off the chart', where: 'arrive', weight: 6, again: 2200, who: 'farspun', tone: 'odd',
       text: 'Speaker Anwe of the Farspun meets you at the edge of {SYS}. "They voted here," Anwe says. "Two hundred and twelve to nine. They would like not to be found. The nine send their regards."',
       choices: [
-        { label: 'Smudge the chart (20 ticks)', ok: { text: 'You move one digit. The motion on biscuits, deferred for years, passes on the spot.', fx: { delay: 20, rep: { farspun: 8 }, give: { FOOD: 1 } } } },
+        { label: 'Smudge the chart', ok: { text: 'You move one digit. The motion on biscuits, deferred for years, passes on the spot.', fx: { delay: 20, rep: { farspun: 8 }, give: { FOOD: 1 } } } },
         { label: 'Keep the chart and sell it to Helix', ok: { text: 'Paid in full. A survey crew files for landing before the ink is dry.', fx: { creditsPct: 0.07, rep: { helix: 4, farspun: -9 } } } },
         {
           label: 'Propose a sealed chart, lifeboats only', odds: 0.55, skill: 'explore',
@@ -893,11 +893,11 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'arrive_birthday', title: 'BIRTHDAY', where: 'arrive', weight: 6, again: 1500, who: 'child', tone: 'good',
+      id: 'arrive_birthday', title: 'Birthday', where: 'arrive', weight: 6, again: 1500, who: 'child', tone: 'good',
       text: 'The first voice at {SYS} is seven years old today and has been given the radio for an hour. "Big ship," it says. "Do you know any songs? Mum says you have to do what I say."',
       choices: [
-        { label: 'Sing, badly, on the open channel (10 ticks)', ok: { text: 'Every ship in range joins in, in several keys. The traffic controller does the harmony.', fx: { delay: 10, mood: 6 } } },
-        { label: 'Send down a cake (1 FOOD)', ok: { text: 'It arrives by parachute. The parachute turns out to be the better present.', fx: { take: { FOOD: 1 }, mood: 9 } } },
+        { label: 'Sing, badly, on the open channel', ok: { text: 'Every ship in range joins in, in several keys. The traffic controller does the harmony.', fx: { delay: 10, mood: 6 } } },
+        { label: 'Send down a cake', ok: { text: 'It arrives by parachute. The parachute turns out to be the better present.', fx: { take: { FOOD: 1 }, mood: 9 } } },
         { label: 'Ask the birthday officer for a traffic report', ok: { text: 'Thorough. Two bad men by the moon, one nice lady, and a dog.', fx: { danger: -0.1, data: 6 } } },
       ],
       when: (s, c) => settledHere(s, c),
@@ -908,7 +908,7 @@ const Stories = (() => {
    *  @type {VignetteDef[]} */
   const LANES = [
     {
-      id: 'lane_other_weft', title: 'POST FOR WEFT-7', where: 'lane', weight: 24, who: 'drifter', tone: 'good',
+      id: 'lane_other_weft', title: 'Post for WEFT-7', where: 'lane', weight: 24, who: 'drifter', tone: 'good',
       text: 'Washing line, patches, a backwards seven: the other WEFT-7 pulls level. "People keep giving me your post," the pilot says. "And money. And one man gave me a goose. I kept the goose."',
       choices: [
         { label: 'Take the money they collected for you', ok: { text: 'It is all there, in a sock, with a receipt for the sock.', fx: { creditsPct: 0.08, xp: { trade: 5 } } } },
@@ -918,20 +918,20 @@ const Stories = (() => {
       when: (s) => since(s, 'other_weft') > 500,
     },
     {
-      id: 'lane_reyes', title: 'KEEP LEFT', where: 'lane', weight: 6, again: 1500, who: 'reyes', tone: 'odd',
+      id: 'lane_reyes', title: 'Keep left', where: 'lane', weight: 6, again: 1500, who: 'reyes', tone: 'odd',
       text: 'Forty small boats, one big one, all moving at the speed of the slowest. "Captain Reyes," says the big one. "We have grandmothers aboard. You can go round, or you can be useful."',
       choices: [
-        { label: 'Fly on their exposed side (35 ticks)', ok: { text: 'Nothing happens, which is what you were there for. A grandmother throws you a pie.', fx: { delay: 35, rep: { mariners: 7 }, bond: 7 } } },
+        { label: 'Fly on their exposed side', ok: { text: 'Nothing happens, which is what you were there for. A grandmother throws you a pie.', fx: { delay: 35, rep: { mariners: 7 }, bond: 7 } } },
         {
           label: 'Race her for a small wager', odds: 0.5, skill: 'explore',
           ok: { text: 'You win by a nose. She demands to see the nose.', fx: { creditsPct: 0.05, xp: { explore: 12 } } },
           bad: { text: 'She wins towing somebody. She also tells you which of your engines is lying to you.', fx: { creditsPct: -0.04, rep: { mariners: 2 } } },
         },
-        { label: 'Sell them a tank at cost (2 FUEL)', ok: { text: 'She pays exactly, to the coin, and salutes the tank.', fx: { take: { FUEL: 2 }, credits: 70, rep: { mariners: 3 } } } },
+        { label: 'Sell them a tank at cost', ok: { text: 'She pays exactly, to the coin, and salutes the tank.', fx: { take: { FUEL: 2 }, credits: 70, rep: { mariners: 3 } } } },
       ],
     },
     {
-      id: 'lane_moll', title: 'STAND AND DELIVER SHEET MUSIC', where: 'lane', weight: 6, who: 'pirate', tone: 'odd',
+      id: 'lane_moll', title: 'Stand and deliver sheet music', where: 'lane', weight: 6, who: 'pirate', tone: 'odd',
       text: 'A corsair rolls across your bow, guns out. "I am Moll Tatter," says the pirate, "and I will have your sheet music." There is a harmonium bolted to her bridge.',
       choices: [
         {
@@ -939,22 +939,22 @@ const Stories = (() => {
           ok: { text: 'She plays it back, wrong, then right. She is crying a bit. "Off you go," she says.', fx: { xp: { trade: 12 }, flag: 'moll_spared' } },
           bad: { text: 'She has heard it. She hated it.', fx: { battle: 'corsair' } },
         },
-        { label: 'Give her cloth for the bellows (2 CLOTH)', ok: { text: 'The harmonium breathes in properly for the first time in a year. So does the pirate.', fx: { take: { CLOTH: 2 }, rep: { severed: 5 }, flag: 'moll_spared' } } },
+        { label: 'Give her cloth for the bellows', ok: { text: 'The harmonium breathes in properly for the first time in a year. So does the pirate.', fx: { take: { CLOTH: 2 }, rep: { severed: 5 }, flag: 'moll_spared' } } },
         { label: 'Fight', ok: { text: '"A percussionist," says Moll, delighted.', fx: { battle: 'corsair' } } },
       ],
     },
     {
-      id: 'lane_moll_returns', title: 'MOLL TATTER, ACCOMPANIED', where: 'lane', weight: 20, who: 'pirate', tone: 'good',
+      id: 'lane_moll_returns', title: 'Moll Tatter, accompanied', where: 'lane', weight: 20, who: 'pirate', tone: 'good',
       text: 'You hear the harmonium before you see the ship. "I have written your song," says Moll. "It has fourteen verses. While you listen, my lads will keep the riffraff off you. Or name something else."',
       choices: [
-        { label: 'Listen to all fourteen verses (35 ticks)', ok: { text: 'The fourth verse is unfair but accurate. Nobody robs anybody on this lane for some time.', fx: { delay: 35, danger: -0.3 } } },
+        { label: 'Listen to all fourteen verses', ok: { text: 'The fourth verse is unfair but accurate. Nobody robs anybody on this lane for some time.', fx: { delay: 35, danger: -0.3 } } },
         { label: 'Ask for stolen goods instead (the Vigil will hear)', ok: { text: 'She looks hurt, and then professional. The crate is good stock.', fx: { give: { TECH: 3, RELIC: 1 }, rep: { vigil: -3 } } } },
         { label: 'Get her a pardon and a concert (the Severed will sulk)', ok: { text: 'The Vigil band is short of a harmonium. She is short of a bed. It works out alarmingly well.', fx: { rep: { vigil: 5, severed: -4 }, xp: { combat: 10 } } } },
       ],
       when: (s) => since(s, 'moll_spared') > 500,
     },
     {
-      id: 'lane_mail', title: 'THE MAIL BUOY', where: 'lane', weight: 6, who: 'keeper', tone: 'odd',
+      id: 'lane_mail', title: 'The mail buoy', where: 'lane', weight: 6, who: 'keeper', tone: 'odd',
       text: 'A Guild mail buoy, still blinking. Inside, one sack, ninety years late. The top envelope says URGENT. Under that, in the same hand, it says never mind, take your time.',
       choices: [
         { label: 'Take the sack and deliver it', ok: { text: '{CAPTAIN} hangs it by the door, where everyone will bump into it until it is done.', fx: { xp: { trade: 8 }, flag: 'mail_sack' } } },
@@ -963,11 +963,11 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'lane_candles', title: 'AT WALKING PACE', where: 'lane', weight: 5, again: 1500, who: 'pilgrim', tone: 'good',
+      id: 'lane_candles', title: 'At walking pace', where: 'lane', weight: 5, again: 1500, who: 'pilgrim', tone: 'good',
       text: 'A Synod barge fills the lane, lit by candles, moving at exactly walking pace. On deck, two hundred pilgrims are walking. They wave you to a gap in the line.',
       choices: [
-        { label: 'Walk with them a while (40 ticks)', ok: { text: 'Nobody talks. {CAPTAIN} comes back with quiet feet and mends three things without being asked.', fx: { delay: 40, hp: 0.2, rep: { synod: 5 } } } },
-        { label: 'Give them cloth for blisters (1 CLOTH)', ok: { text: 'They tear it into two hundred strips and give you a candle. You are to put it out yourself.', fx: { take: { CLOTH: 1 }, rep: { synod: 6 }, fray: -6 } } },
+        { label: 'Walk with them a while', ok: { text: 'Nobody talks. {CAPTAIN} comes back with quiet feet and mends three things without being asked.', fx: { delay: 40, hp: 0.2, rep: { synod: 5 } } } },
+        { label: 'Give them cloth for blisters', ok: { text: 'They tear it into two hundred strips and give you a candle. You are to put it out yourself.', fx: { take: { CLOTH: 1 }, rep: { synod: 6 }, fray: -6 } } },
         {
           label: 'Squeeze past on the inside', odds: 0.7, skill: 'explore',
           ok: { text: 'You pass close enough to read their hymn sheets. The old lanes are marked in the margins.', fx: { data: 13 } },
@@ -976,7 +976,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'lane_quiet', title: 'FOUR DEGREES', where: 'lane', weight: 5, again: 1800, who: 'quiet', tone: 'odd',
+      id: 'lane_quiet', title: 'Four degrees', where: 'lane', weight: 5, again: 1800, who: 'quiet', tone: 'odd',
       text: 'The course of {SHIP} has changed by four degrees. Nobody changed it. In the log, where a reason should be, there is a gap of the right length for one.',
       choices: [
         {
@@ -984,15 +984,15 @@ const Stories = (() => {
           ok: { text: 'It leads to a clear view of somewhere you had not known to look.', fx: { reveal: 2, data: 10, bond: 7 } },
           bad: { text: 'It leads to rocks. Perhaps there was something worse on the old course. The log does not say.', fx: { hp: -0.14 } },
         },
-        { label: 'Correct it, and leave a note asking why (15 ticks)', ok: { text: 'The note is gone by morning. A bad stretch of lane has gone from the chart too, and then from the lane.', fx: { danger: -0.12, delay: 15 } } },
+        { label: 'Correct it, and leave a note asking why', ok: { text: 'The note is gone by morning. A bad stretch of lane has gone from the chart too, and then from the lane.', fx: { danger: -0.12, delay: 15 } } },
         { label: 'Lock the helm and report it to the Vigil', ok: { text: 'They ask for the log. The gap has been filled in, neatly, with the weather.', fx: { rep: { vigil: 4 }, bond: -7 } } },
       ],
     },
     {
-      id: 'lane_whale', title: 'WHALE ON THE BOW', where: 'lane', weight: 6, again: 1400, who: 'captain', tone: 'good',
+      id: 'lane_whale', title: 'Whale on the bow', where: 'lane', weight: 6, again: 1400, who: 'captain', tone: 'good',
       text: 'There is a whale asleep across the lane. It is longer than the lane is wide. Its calf is awake and has noticed {SHIP}, and is bringing you a rock.',
       choices: [
-        { label: 'Wait, and accept the rock (30 ticks)', ok: { text: 'You are brought seven rocks. Several of them are quite valuable.', fx: { delay: 30, give: { CRYSTAL: 3 }, data: 8 } } },
+        { label: 'Wait, and accept the rock', ok: { text: 'You are brought seven rocks. Several of them are quite valuable.', fx: { delay: 30, give: { CRYSTAL: 3 }, data: 8 } } },
         {
           label: 'Edge round behind the tail', odds: 0.6, skill: 'explore',
           ok: { text: 'Close enough to count barnacles. {CAPTAIN} counts barnacles. It helps.', fx: { data: 16, xp: { explore: 10 } } },
@@ -1002,7 +1002,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'lane_voss', title: 'TERMS AND CONDITIONS', where: 'lane', weight: 5, again: 2000, who: 'voss', tone: 'odd',
+      id: 'lane_voss', title: 'Terms and conditions', where: 'lane', weight: 5, again: 2000, who: 'voss', tone: 'odd',
       text: 'Director Voss of Helix, by tight beam. "Carry our telemetry box. It weighs a kilogram and tells us where everyone is. We will pay you well, and pirates will be easier to find. So will everyone else."',
       choices: [
         { label: 'Carry the box (Mariners and Farspun will hate it)', ok: { text: 'It ticks. The payment clears before the beam cuts off.', fx: { creditsPct: 0.08, rep: { helix: 6, mariners: -4, farspun: -4 } } } },
@@ -1015,10 +1015,10 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'lane_loose_thread', title: 'A LOOSE THREAD', where: 'lane', weight: 8, again: 1100, who: 'captain', tone: 'bad',
+      id: 'lane_loose_thread', title: 'A loose thread', where: 'lane', weight: 8, again: 1100, who: 'captain', tone: 'bad',
       text: 'Something pale has caught on the tail of {SHIP}. It trails back along the lane, out of sight, and every few minutes it is slightly shorter.',
       choices: [
-        { label: 'Burn it off with the main engine (2 FUEL)', ok: { text: 'It lets go with a sound like a zip. The lane lies flatter behind you.', fx: { take: { FUEL: 2 }, fray: -15 } } },
+        { label: 'Burn it off with the main engine', ok: { text: 'It lets go with a sound like a zip. The lane lies flatter behind you.', fx: { take: { FUEL: 2 }, fray: -15 } } },
         { label: 'Reel in a length for study (it frays the lane)', ok: { text: 'It fits in a jar. It is patient about the jar. The far end stays where it is.', fx: { data: 20, fray: 6 } } },
         {
           label: 'Cut it by hand from the hull', odds: 0.6, skill: 'combat',
@@ -1034,7 +1034,7 @@ const Stories = (() => {
    *  @type {VignetteDef[]} */
   const PORTS = [
     {
-      id: 'port_kittens', title: 'THE CHART DRAWER', where: 'port', weight: 22, who: 'child', tone: 'good',
+      id: 'port_kittens', title: 'The chart drawer', where: 'port', weight: 22, who: 'child', tone: 'good',
       text: 'One of the ship cats has had five kittens in the chart drawer, on the good charts. The children of {PORT} have found out. They have formed a committee, and it has questions.',
       choices: [
         { label: 'Give the kittens to the committee', ok: { text: 'Every kitten goes to a home that had to pass an interview. {PORT} thinks very well of you.', fx: { mood: 10 } } },
@@ -1044,17 +1044,17 @@ const Stories = (() => {
       when: (s) => since(s, 'cats_aboard') > 600,
     },
     {
-      id: 'port_engineer', title: 'THE ENGINEER FROM THE POD', where: 'port', weight: 22, who: 'contact', tone: 'good',
+      id: 'port_engineer', title: 'The engineer from the pod', where: 'port', weight: 22, who: 'contact', tone: 'good',
       text: 'The engineer you let out of the pod runs a workshop at {PORT} now, and has gained some weight. "Your door still sticks," they say. "It has been keeping me awake."',
       choices: [
-        { label: 'Let them at the whole ship (30 ticks)', ok: { text: 'The door closes with a click like a good watch. So, now, does everything else.', fx: { delay: 30, hp: 0.4, xp: { explore: 5 } } } },
+        { label: 'Let them at the whole ship', ok: { text: 'The door closes with a click like a good watch. So, now, does everything else.', fx: { delay: 30, hp: 0.4, xp: { explore: 5 } } } },
         { label: 'Ask for parts instead', ok: { text: 'A crate of them, sorted by size, then by how much they like you.', fx: { give: { TECH: 4 } } } },
         { label: 'Ask them to train the dock crew here', ok: { text: 'By evening, half of {PORT} has opinions about doors.', fx: { mood: 8, rep: { mariners: 4 } } } },
       ],
       when: (s) => since(s, 'pod_engineer') > 500,
     },
     {
-      id: 'port_turnips', title: 'TURNIPS BY POST', where: 'port', weight: 20, who: 'contact', tone: 'good',
+      id: 'port_turnips', title: 'Turnips by post', where: 'port', weight: 20, who: 'contact', tone: 'good',
       text: 'A crate has been waiting for you at {PORT}. The label is written with two hands, one much neater than the other. It is turnips. Under the turnips there is something wrapped in leaves.',
       choices: [
         { label: 'Unwrap the leaves', ok: { text: 'A Loom trowel, cleaned and sharpened, with a new handle in fresh alloy.', fx: { give: { RELIC: 1, FOOD: 2 } } } },
@@ -1063,17 +1063,17 @@ const Stories = (() => {
       when: (s) => since(s, 'garden_arm') > 500,
     },
     {
-      id: 'port_bell', title: 'HANDS OFF, TOMAS', where: 'port', weight: 22, who: 'contact', tone: 'good',
+      id: 'port_bell', title: 'Hands off, Tomas', where: 'port', weight: 22, who: 'contact', tone: 'good',
       text: 'An old man on the quay at {PORT} stops in front of the bell in your hold. He reads the inside of the rim and laughs until he has to sit down. "Eleven times," says Tomas. "I broke the twelfth."',
       choices: [
         { label: 'Give him the bell', ok: { text: 'It hangs over the new school at {PORT}. It rings eleven at noon, and the children cheer for twelve.', fx: { mood: 12, fragment: true } } },
         { label: 'Sell it to the museum and split the money', ok: { text: 'It gets a glass case and a card with his name on. He visits on Tuesdays and is told not to touch.', fx: { creditsPct: 0.08, rep: { synod: 3 } } } },
-        { label: 'Ask him where the town went (15 ticks)', ok: { text: 'He draws it for you: who left first, which star, who waved. Then he asks for the pencil back.', fx: { reveal: 3, delay: 15 } } },
+        { label: 'Ask him where the town went', ok: { text: 'He draws it for you: who left first, which star, who waved. Then he asks for the pencil back.', fx: { reveal: 3, delay: 15 } } },
       ],
       when: (s) => since(s, 'town_bell') > 400,
     },
     {
-      id: 'port_sable_box', title: 'ABOUT THE HATBOX', where: 'port', weight: 22, who: 'sable', tone: 'odd',
+      id: 'port_sable_box', title: 'About the hatbox', where: 'port', weight: 22, who: 'sable', tone: 'odd',
       text: 'Sable is at the bar in {PORT} under a different moustache. "My hatbox," he says. "Did you look? You may lie. I would." The box, in your cupboard, sneezes.',
       choices: [
         { label: 'Hand it over unopened', ok: { text: 'He looks at the seal for longer than you expect. "Well," he says. "Drinks. And here is something I owe someone."', fx: { bond: 15, creditsPct: 0.07 } } },
@@ -1083,26 +1083,26 @@ const Stories = (() => {
       when: (s) => since(s, 'sable_box') > 400,
     },
     {
-      id: 'port_mail', title: 'NINETY YEARS LATE', where: 'port', weight: 22, who: 'contact', tone: 'good',
+      id: 'port_mail', title: 'Ninety years late', where: 'port', weight: 22, who: 'contact', tone: 'good',
       text: 'Half the sack from the mail buoy is addressed to streets in {PORT}. Some of the streets are still there. People have started coming down to the dock, and are pretending to look at the ships.',
       choices: [
-        { label: 'Read out every name until it is empty (40 ticks)', ok: { text: 'It takes until dark. One woman gets a proposal meant for her grandmother, and says yes to it anyway.', fx: { delay: 40, mood: 12, rep: { mariners: 3 } } } },
+        { label: 'Read out every name until it is empty', ok: { text: 'It takes until dark. One woman gets a proposal meant for her grandmother, and says yes to it anyway.', fx: { delay: 40, mood: 12, rep: { mariners: 3 } } } },
         { label: 'Hand the sack to the post office for the reward', ok: { text: 'The postmaster stamps every one RECEIVED, then sits with his hand on the pile for a while.', fx: { credits: 220, mood: 4 } } },
         { label: 'Keep the undeliverable ones and trace them', ok: { text: 'Two of the return addresses are stars you had not heard of. You have now.', fx: { reveal: 2, fragment: true } } },
       ],
       when: (s) => since(s, 'mail_sack') > 300,
     },
     {
-      id: 'port_apprentice', title: 'THE COPIED CHART', where: 'port', weight: 6, who: 'child', tone: 'good',
+      id: 'port_apprentice', title: 'The copied chart', where: 'port', weight: 6, who: 'child', tone: 'good',
       text: 'A girl on the quay at {PORT} has copied your route chart onto wrapping paper, freehand. It has one mistake in it. You check. The mistake is yours.',
       choices: [
-        { label: 'Pay for her schooling (180 credits)', need: { credits: 180 }, ok: { text: 'She shakes your hand and asks what the fees would have been for navigation as well as sums.', fx: { credits: -180, mood: 5, flag: 'apprentice' } } },
-        { label: 'Buy the wrapping paper chart (30 credits)', need: { credits: 30 }, ok: { text: 'She drives a hard bargain and throws in the correction.', fx: { credits: -30, data: 14 } } },
+        { label: 'Pay for her schooling', need: { credits: 180 }, ok: { text: 'She shakes your hand and asks what the fees would have been for navigation as well as sums.', fx: { credits: -180, mood: 5, flag: 'apprentice' } } },
+        { label: 'Buy the wrapping paper chart', need: { credits: 30 }, ok: { text: 'She drives a hard bargain and throws in the correction.', fx: { credits: -30, data: 14 } } },
         { label: 'Fix your chart and sign hers', ok: { text: 'She frames it. Her mother asks you, quietly, to please stop encouraging her.', fx: { mood: 4, xp: { explore: 6 } } } },
       ],
     },
     {
-      id: 'port_apprentice_returns', title: 'HER OWN CHART', where: 'port', weight: 20, who: 'captain', tone: 'good',
+      id: 'port_apprentice_returns', title: 'Her own chart', where: 'port', weight: 20, who: 'captain', tone: 'good',
       text: 'The girl who copied your chart is taller, and has a uniform she has taken in herself. She unrolls real paper on a crate at {PORT}. "I have marked where you go wrong," she says.',
       choices: [
         { label: 'Take the corrections', ok: { text: 'There are eight. She is right about seven, and lets you have the last one.', fx: { insight: 1, xp: { explore: 10 } } } },
@@ -1112,7 +1112,7 @@ const Stories = (() => {
       when: (s) => since(s, 'apprentice') > 800,
     },
     {
-      id: 'port_darts', title: 'THE HOUSE CHAMPION', where: 'port', weight: 5, again: 1000, who: 'contact', tone: 'odd',
+      id: 'port_darts', title: 'The house champion', where: 'port', weight: 5, again: 1000, who: 'contact', tone: 'odd',
       text: 'The darts champion of {PORT} is eighty-one and drinks milk. She has not lost in forty years. She has put her teeth on the bar, as a stake, and is looking at your captain.',
       choices: [
         {
@@ -1120,24 +1120,24 @@ const Stories = (() => {
           ok: { text: 'The last dart lands on the last wire. The bar goes silent, then roars. She keeps the teeth.', fx: { creditsPct: 0.1, xp: { combat: 10 } } },
           bad: { text: 'You did not see her throw. You are still not sure that she has.', fx: { creditsPct: -0.05, mood: 3 } },
         },
-        { label: 'Stand the house a round of milk (50 credits)', need: { credits: 50 }, ok: { text: 'It is the most respectable riot {PORT} has ever had.', fx: { credits: -50, mood: 6 } } },
+        { label: 'Stand the house a round of milk', need: { credits: 50 }, ok: { text: 'It is the most respectable riot {PORT} has ever had.', fx: { credits: -50, mood: 6 } } },
         { label: 'Hold her coat and listen to the bar', ok: { text: 'People will say anything in front of someone holding a coat.', fx: { xp: { trade: 8 }, danger: -0.05 } } },
       ],
     },
     {
-      id: 'port_ilse_drill', title: 'THIS IS A DRILL', where: 'port', weight: 6, again: 1500, who: 'ilse', tone: 'odd',
+      id: 'port_ilse_drill', title: 'This is a drill', where: 'port', weight: 6, again: 1500, who: 'ilse', tone: 'odd',
       text: 'Every siren in {PORT} goes off. Warden Maro stands on a crate with a stopwatch. "Nine minutes last time," she calls. "People have died of nine minutes. You there, with the ship. Help or move."',
       choices: [
-        { label: 'Run boarding lines with her (30 ticks)', ok: { text: 'Six minutes ten. She shows you the watch and very nearly smiles.', fx: { delay: 30, rep: { vigil: 5 }, danger: -0.12, bond: 7 } } },
+        { label: 'Run boarding lines with her', ok: { text: 'Six minutes ten. She shows you the watch and very nearly smiles.', fx: { delay: 30, rep: { vigil: 5 }, danger: -0.12, bond: 7 } } },
         { label: 'Play a casualty, with feeling', ok: { text: 'You are carried out by four bakers. {PORT} talks about your death scene for weeks.', fx: { mood: 7, xp: { combat: 6 } } } },
         { label: 'Help yourself in the empty market (she will notice)', ok: { text: 'Stock moves very easily past an unattended till. She has written something down.', fx: { give: { FOOD: 3, CLOTH: 1 }, rep: { vigil: -5 }, bond: -7 } } },
       ],
     },
     {
-      id: 'port_standard_44', title: 'STANDARD FORTY-FOUR', where: 'port', weight: 5, again: 1500, who: 'voss', tone: 'odd',
+      id: 'port_standard_44', title: 'Standard forty-four', where: 'port', weight: 5, again: 1500, who: 'voss', tone: 'odd',
       text: 'Your crates at {PORT} are two centimetres too wide. Director Voss has sent an inspector, a diagram and a note in their own hand: "I do regret this. It is still two centimetres."',
       choices: [
-        { label: 'Rebuild them to the standard (2 ALLOY)', ok: { text: 'They do stack better. It is very annoying how much better they stack.', fx: { take: { ALLOY: 2 }, rep: { helix: 6 }, xp: { trade: 10 } } } },
+        { label: 'Rebuild them to the standard', ok: { text: 'They do stack better. It is very annoying how much better they stack.', fx: { take: { ALLOY: 2 }, rep: { helix: 6 }, xp: { trade: 10 } } } },
         {
           label: 'Prove the ruler is wrong', odds: 0.45, skill: 'trade',
           ok: { text: 'It is. By two centimetres. Every crate at {PORT} has been wrong for a decade, and they pay you to keep it quiet.', fx: { creditsPct: 0.08, xp: { trade: 10 } } },
@@ -1147,10 +1147,10 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'port_soup', title: 'THE PICKET', where: 'port', weight: 6, again: 1300, who: 'contact', tone: 'odd',
+      id: 'port_soup', title: 'The picket', where: 'port', weight: 6, again: 1300, who: 'contact', tone: 'odd',
       text: 'The dockers of {PORT} are out, standing round a pot. There are more dockers than there is pot. The harbour office would pay you well to unload without them.',
       choices: [
-        { label: 'Fill the pot (3 FOOD)', ok: { text: 'They hand you the ladle. It is understood that this is an honour, and also a job.', fx: { take: { FOOD: 3 }, mood: 11 } } },
+        { label: 'Fill the pot', ok: { text: 'They hand you the ladle. It is understood that this is an honour, and also a job.', fx: { take: { FOOD: 3 }, mood: 11 } } },
         { label: 'Cross the picket for the office rate', ok: { text: 'Good money. Nobody shouts. Somebody turns the pot so the handle faces away from you.', fx: { creditsPct: 0.08, mood: -9 } } },
         {
           label: 'Carry offers back and forth until it is settled', odds: 0.55, skill: 'trade',
@@ -1160,24 +1160,24 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'port_lost_property', title: 'LOST PROPERTY', where: 'port', weight: 5, again: 1200, who: 'keeper', tone: 'odd',
+      id: 'port_lost_property', title: 'Lost property', where: 'port', weight: 5, again: 1200, who: 'keeper', tone: 'odd',
       text: 'The lost property office at {PORT} is clearing its shelves. Fourteen umbrellas, a wooden leg, a sealed crate, and a tuba that three separate people have denied.',
       choices: [
         {
-          label: 'Bid on the sealed crate (4% of credits)', odds: 0.45, skill: 'trade',
+          label: 'Bid on the sealed crate', odds: 0.45, skill: 'trade',
           ok: { text: 'Under some knitting: a Loom instrument, and a note asking for it back by a date long past.', fx: { creditsPct: -0.04, give: { RELIC: 2 } } },
           bad: { text: 'More umbrellas.', fx: { creditsPct: -0.04, give: { CLOTH: 1 } } },
         },
-        { label: 'Buy the tuba for the school (60 credits)', need: { credits: 60 }, ok: { text: 'The school is thrilled. The street the school is on takes a longer view.', fx: { credits: -60, mood: 7 } } },
-        { label: 'Return the leg to its owner (20 ticks)', ok: { text: 'She has been hopping since spring out of pure stubbornness. She knows everyone, and she puts in a word.', fx: { delay: 20, job: 'haul', mood: 4, xp: { trade: 12 } } } },
+        { label: 'Buy the tuba for the school', need: { credits: 60 }, ok: { text: 'The school is thrilled. The street the school is on takes a longer view.', fx: { credits: -60, mood: 7 } } },
+        { label: 'Return the leg to its owner', ok: { text: 'She has been hopping since spring out of pure stubbornness. She knows everyone, and she puts in a word.', fx: { delay: 20, job: 'haul', mood: 4, xp: { trade: 12 } } } },
       ],
     },
     {
-      id: 'port_bread', title: 'THE BREAD QUEUE', where: 'port', weight: 6, again: 1200, who: 'contact', tone: 'odd',
+      id: 'port_bread', title: 'The bread queue', where: 'port', weight: 6, again: 1200, who: 'contact', tone: 'odd',
       text: 'The queue for bread at {PORT} goes round the block and meets itself. The baker has flour for half of it. A man near the front is selling his place.',
       choices: [
-        { label: 'Buy bread for the whole queue (6% of credits)', ok: { text: 'The man selling his place gives the money back, out of confusion, and then on purpose.', fx: { creditsPct: -0.06, mood: 12 } } },
-        { label: 'Sell the baker 3 FOOD at the going rate', ok: { text: 'He pays the going rate, which has been going for some time.', fx: { take: { FOOD: 3 }, credits: 170, mood: 3 } } },
+        { label: 'Buy bread for the whole queue', ok: { text: 'The man selling his place gives the money back, out of confusion, and then on purpose.', fx: { creditsPct: -0.06, mood: 12 } } },
+        { label: 'Sell the baker some food at the going rate', ok: { text: 'He pays the going rate, which has been going for some time.', fx: { take: { FOOD: 3 }, credits: 170, mood: 3 } } },
         { label: 'Find out why it is short', ok: { text: 'A bridge, a grudge and a broken weighbridge. The baker writes you a contract on a bag.', fx: { job: 'relief', xp: { trade: 6 } } } },
       ],
     },
@@ -1187,7 +1187,7 @@ const Stories = (() => {
    *  @type {VignetteDef[]} */
   const ORBITS = [
     {
-      id: 'orbit_shadow', title: 'THEY LIKE THE SHADE', where: 'orbit', weight: 6, again: 1300, who: 'captain', tone: 'good',
+      id: 'orbit_shadow', title: 'They like the shade', where: 'orbit', weight: 6, again: 1300, who: 'captain', tone: 'good',
       text: 'A herd on {BODY} is following the shadow of {SHIP} across the plain. When you slow, they slow. When you turn, ten thousand animals turn.',
       choices: [
         {
@@ -1195,13 +1195,13 @@ const Stories = (() => {
           ok: { text: 'They part, close up, and settle round the hull. One small one walks up the ramp as if it had booked.', fx: { critter: true, xp: { explore: 10 } } },
           bad: { text: 'They were following the shadow. The ship underneath it comes as a surprise to everyone.', fx: { hp: -0.12 } },
         },
-        { label: 'Lead them to water (30 ticks)', ok: { text: 'It takes all afternoon. You learn every ford on the continent.', fx: { delay: 30, data: 24 } } },
+        { label: 'Lead them to water', ok: { text: 'It takes all afternoon. You learn every ford on the continent.', fx: { delay: 30, data: 24 } } },
         { label: 'Climb slowly and leave them the sun', ok: { text: 'They look up for a while. You have good pictures of ten thousand faces.', fx: { data: 11 } } },
       ],
       when: (s, c) => { const b = worldAt(s, c); return !!b && !!b.life && b.type !== 'ocean' && !GASEOUS.includes(b.type); },
     },
     {
-      id: 'orbit_night_lights', title: 'LIGHTS ON THE NIGHT SIDE', where: 'orbit', weight: 6, again: 1500, who: 'captain', tone: 'odd',
+      id: 'orbit_night_lights', title: 'Lights on the night side', where: 'orbit', weight: 6, again: 1500, who: 'captain', tone: 'odd',
       text: 'Nobody lives on {BODY}. The night side is covered in small lights, in rows. As {SHIP} passes over, the rows spell something, or try to.',
       choices: [
         {
@@ -1214,19 +1214,19 @@ const Stories = (() => {
       when: (s, c) => { const b = worldAt(s, c); return !!b && !b.port && !GASEOUS.includes(b.type); },
     },
     {
-      id: 'orbit_licked', title: 'SOMETHING HAS LICKED THE ARRAY', where: 'orbit', weight: 5, again: 1400, who: 'captain', tone: 'good',
+      id: 'orbit_licked', title: 'Something has licked the array', where: 'orbit', weight: 5, again: 1400, who: 'captain', tone: 'good',
       text: 'The survey array has gone soft at the edges. On the outside camera there is a tongue, and behind it a good deal of enthusiasm.',
       choices: [
-        { label: 'Offer it something better (2 FOOD)', ok: { text: 'It eats, burps in infrared, and folds itself up small in the airlock with its back to you.', fx: { take: { FOOD: 2 }, critter: true } } },
+        { label: 'Offer it something better', ok: { text: 'It eats, burps in infrared, and folds itself up small in the airlock with its back to you.', fx: { take: { FOOD: 2 }, critter: true } } },
         { label: 'Let it finish, then read what is left of the array', ok: { text: 'It has licked off ninety years of dust. The picture has never been sharper. Some of the array is gone.', fx: { data: 25, hp: -0.08 } } },
         { label: 'Retract the array and say no, firmly', ok: { text: 'It looks at you through every window in turn. You feel you have failed a test.', fx: { data: 8, xp: { combat: 5 } } } },
       ],
     },
     {
-      id: 'orbit_small_moon', title: 'A VERY SMALL MOON', where: 'orbit', weight: 5, again: 1700, who: 'captain', tone: 'odd',
+      id: 'orbit_small_moon', title: 'A very small moon', where: 'orbit', weight: 5, again: 1700, who: 'captain', tone: 'odd',
       text: '{BODY} has a moon that is not on the chart. It is quite small. Halfway through the survey, it opens an eye.',
       choices: [
-        { label: 'Hold still and be looked at (25 ticks)', ok: { text: 'It studies you, decides, and closes the eye. Whatever it told the neighbourhood, the neighbourhood is calmer.', fx: { delay: 25, danger: -0.18 } } },
+        { label: 'Hold still and be looked at', ok: { text: 'It studies you, decides, and closes the eye. Whatever it told the neighbourhood, the neighbourhood is calmer.', fx: { delay: 25, danger: -0.18 } } },
         {
           label: 'Survey it, gently, from the back', odds: 0.5, skill: 'explore',
           ok: { text: 'Craters, moss, and a Loom tag stapled to one ear, which comes off in your hand.', fx: { data: 18, give: { RELIC: 1 } } },
@@ -1236,7 +1236,7 @@ const Stories = (() => {
       ],
     },
     {
-      id: 'orbit_ocean', title: 'THE SEA COUNTS BACK', where: 'orbit', weight: 5, again: 1700, who: 'captain', tone: 'odd',
+      id: 'orbit_ocean', title: 'The sea counts back', where: 'orbit', weight: 5, again: 1700, who: 'captain', tone: 'odd',
       text: 'You send five sonar pulses into the sea on {BODY}. Six come back. You send six. There is a pause, as if something were pleased, and seven come back.',
       choices: [
         {
@@ -1244,16 +1244,16 @@ const Stories = (() => {
           ok: { text: 'At forty-one it stops, and sends a shape. It is the coast, from underneath, with the deep places marked.', fx: { data: 28, xp: { explore: 12 } } },
           bad: { text: 'At twelve you lose count. It repeats twelve, slowly, for an hour, to help.', fx: { delay: 40, data: 6 } },
         },
-        { label: 'Drop it a gift (1 CRYSTAL)', ok: { text: 'Something small and wet is on the ladder by morning, carrying the crystal like a lamp.', fx: { take: { CRYSTAL: 1 }, critter: true } } },
+        { label: 'Drop it a gift', ok: { text: 'Something small and wet is on the ladder by morning, carrying the crystal like a lamp.', fx: { take: { CRYSTAL: 1 }, critter: true } } },
         { label: 'Say goodnight, and mark the sea as occupied', ok: { text: 'One pulse comes back. The Farspun have a word for that mark, and use it to you kindly.', fx: { rep: { farspun: 5 }, data: 6 } } },
       ],
       when: (s, c) => worldAt(s, c)?.type === 'ocean',
     },
     {
-      id: 'orbit_torn_corner', title: 'THE TORN CORNER', where: 'orbit', weight: 22, who: 'keeper', tone: 'good',
+      id: 'orbit_torn_corner', title: 'The torn corner', where: 'orbit', weight: 22, who: 'keeper', tone: 'good',
       text: "The coast of {BODY} ends in a ragged bay. {CAPTAIN} holds the hermit's torn map up to the window. It fits. This is the corner she has been missing.",
       choices: [
-        { label: 'Draw it in and post it to her (15 ticks)', ok: { text: 'Her answer is one line: SO THAT IS WHERE HE WENT. With it comes a roll of charts she says she has finished with.', fx: { delay: 15, reveal: 4, xp: { explore: 10 } } } },
+        { label: 'Draw it in and post it to her', ok: { text: 'Her answer is one line: SO THAT IS WHERE HE WENT. With it comes a roll of charts she says she has finished with.', fx: { delay: 15, reveal: 4, xp: { explore: 10 } } } },
         {
           label: 'Land at the spot marked on her half', odds: 0.6, skill: 'explore',
           ok: { text: 'A hut, a grave with a good view, and a box addressed to her. You leave the box shut and keep the shelf it stood on.', fx: { give: { RELIC: 2 }, fragment: true } },
@@ -1273,7 +1273,7 @@ const Stories = (() => {
    *  @type {Record<string, VignetteDef>} */
   const LETTERS = {
     act1: {
-      id: 'letter_act1', title: 'ODE, RECORDED', where: 'letter', weight: 0, who: 'ode', tone: 'good',
+      id: 'letter_act1', title: 'Ode, recorded', where: 'letter', weight: 0, who: 'ode', tone: 'good',
       text: 'This is Ode, on a recording, so do not interrupt. The home sector held together because somebody went round it. Then we ran out of somebodies. Feed one port. Chart one dark world. Make one lane safe to fly at night. When the neighbours start answering each other without you, look further out. There is a tin in the desk.',
       choices: [
         { label: 'Open the petty cash tin', ok: { text: 'Coins, a button, and an apology for the button.', fx: { credits: 150 } } },
@@ -1282,7 +1282,7 @@ const Stories = (() => {
       ],
     },
     act2: {
-      id: 'letter_act2', title: 'FROM CAPTAIN REYES', where: 'letter', weight: 0, who: 'reyes', tone: 'good',
+      id: 'letter_act2', title: 'From Captain Reyes', where: 'letter', weight: 0, who: 'reyes', tone: 'good',
       text: 'Your sector is humming. I can hear it from here. Past its edge are other sectors, and each one thinks it is the last. We used to swap songs with them. Go and knock. Carry what they lack, learn what they call themselves, and see off whoever is charging for the road. Do not mend anything they have not asked you to mend. Reyes.',
       choices: [
         { label: 'Travel with her boats', ok: { text: 'She sends a pennant, a whistle, and a list of who gets seasick.', fx: { rep: { mariners: 6 }, bond: 10 } } },
@@ -1291,7 +1291,7 @@ const Stories = (() => {
       ],
     },
     act3: {
-      id: 'letter_act3', title: 'FROM WARDEN MARO', where: 'letter', weight: 0, who: 'ilse', tone: 'bad',
+      id: 'letter_act3', title: 'From Warden Maro', where: 'letter', weight: 0, who: 'ilse', tone: 'bad',
       text: 'I have stopped drawing sector lines on my map, because the Fray does not use them. It travels along whatever is joined, and you have joined a great deal. I would have done the same. From here it is the whole galaxy or a slow retreat across it. Tell me what you want from the Vigil and I will argue for it. Ilse.',
       choices: [
         { label: 'Ask for patrols on the lanes (the Severed will mind)', ok: { text: 'She gets you half of what you asked for, which is twice what they offered.', fx: { danger: -0.2, rep: { vigil: 4, severed: -3 }, flag: 'stance_hold' } } },
@@ -1300,7 +1300,7 @@ const Stories = (() => {
       ],
     },
     lattice: {
-      id: 'letter_lattice', title: 'ONE MORE STOP', where: 'letter', weight: 0, who: 'quiet', tone: 'odd',
+      id: 'letter_lattice', title: 'One more stop', where: 'letter', weight: 0, who: 'quiet', tone: 'odd',
       text: 'Overnight, every route table you own has gained one more stop: the Lattice, where the Loomkeepers put down their tools. Attached is a parts list for a Starbridge, in three columns: what you have carried, what you have learned, what you have kept safe. There is a fourth column. It is empty, and it is headed WHY.',
       choices: [
         { label: 'Write something in the fourth column', ok: { text: 'By morning your answer has been copied out neatly, with one spelling corrected.', fx: { fragment: true, bond: 12 } } },
@@ -1309,7 +1309,7 @@ const Stories = (() => {
       ],
     },
     storm: {
-      id: 'letter_storm', title: 'COME TOWARD IT', where: 'letter', weight: 0, who: 'ilse', tone: 'bad',
+      id: 'letter_storm', title: 'Come toward it', where: 'letter', weight: 0, who: 'ilse', tone: 'bad',
       text: 'It is coming down every lane at once. The Lattice has to hold until the bridge takes the strain. Bring what you have close. Leave what you cannot reach, and write down where you left it. I have made evacuation plans since I was ten years old. This is the first where the people are coming toward the thing. They keep arriving with sandwiches. Ilse.',
       choices: [
         { label: 'Hold the lanes open for stragglers (raiders use them too)', ok: { text: 'They come in all night with their lamps lit. You could count them, and somebody does.', fx: { danger: 0.1, rep: { mariners: 8 } } } },
@@ -1318,34 +1318,34 @@ const Stories = (() => {
       ],
     },
     frayWakes: {
-      id: 'letter_fray_wakes', title: 'A SHORTER REPORT', where: 'letter', weight: 0, who: 'quiet', tone: 'bad',
+      id: 'letter_fray_wakes', title: 'A shorter report', where: 'letter', weight: 0, who: 'quiet', tone: 'bad',
       text: '{SYS} sends a report at noon. Yesterday it was half as long as usual. Today it was one word, spelled correctly. {FRAY} is awake there, and it moves along lanes. The last time this happened the Guild kept two lists: ports to warn, and prices to change before they were warned. Both lists are attached. Somebody has corrected the second one.',
       choices: [
-        { label: 'Use the first list: wire every port (3% of credits)', ok: { text: 'Nobody sleeps well. By morning everyone has a bag packed by the door.', fx: { creditsPct: -0.03, rep: { vigil: 5, mariners: 5 } } } },
+        { label: 'Use the first list: wire every port', ok: { text: 'Nobody sleeps well. By morning everyone has a bag packed by the door.', fx: { creditsPct: -0.03, rep: { vigil: 5, mariners: 5 } } } },
         { label: 'Use the second list: profit, until people work it out', ok: { text: 'You buy at yesterday\'s price and sell at tomorrow\'s. People work it out by the weekend.', fx: { creditsPct: 0.1, rep: { mariners: -6 } } } },
         { label: 'Read up on what the Guild did last time', ok: { text: 'They argued, mostly. In the margins, somebody was right, and nobody had written back.', fx: { fragment: true, xp: { combat: 10, explore: 10 } } } },
       ],
     },
     firstLoss: {
-      id: 'letter_first_loss', title: 'ABOUT THE SHIP', where: 'letter', weight: 0, who: 'reyes', tone: 'bad',
+      id: 'letter_first_loss', title: 'About the ship', where: 'letter', weight: 0, who: 'reyes', tone: 'bad',
       text: 'I heard about your ship. We have a custom. The name is read out, a cup is turned over, and then somebody does the washing up, because grief wants a job. The berth is paid until spring. I checked. Tell me what you would like done, and do not say nothing. People always say nothing, and then I find them in the engine room at night. Reyes.',
       choices: [
-        { label: 'Pay the crew families (5% of credits)', ok: { text: 'She takes it round herself, door to door, and stays for tea at every one.', fx: { creditsPct: -0.05, rep: { mariners: 8 }, bond: 10 } } },
+        { label: 'Pay the crew families', ok: { text: 'She takes it round herself, door to door, and stays for tea at every one.', fx: { creditsPct: -0.05, rep: { mariners: 8 }, bond: 10 } } },
         { label: 'Mark the place on every chart', ok: { text: 'Pilots slow down there now, and the Vigil goes by on Thursdays. Three crews owe their paint to it.', fx: { rep: { vigil: 4 }, xp: { explore: 12 } } } },
         { label: 'Say you will do the washing up', ok: { text: 'She keeps you talking while you do it. There were a great many cups.', fx: { bond: 12, xp: { trade: 5, explore: 5, combat: 5 } } } },
       ],
     },
     frayNear: {
-      id: 'letter_fray_near', title: 'TWO LANES OUT', where: 'letter', weight: 0, who: 'ilse', tone: 'bad',
+      id: 'letter_fray_near', title: 'Two lanes out', where: 'letter', weight: 0, who: 'ilse', tone: 'bad',
       text: '{FRAY} is two lanes from your door. I have walked your docks with a stopwatch. You have enough berths for two thirds of the people and a very good band. I can do one thing before Thursday. Choose it now, please, while it is still a choice and we are both being sensible. Ilse.',
       choices: [
-        { label: 'More lifeboats (5% of credits)', ok: { text: 'They are ugly, orange and parked where everyone can see them. People sleep better.', fx: { creditsPct: -0.05, mood: 9 } } },
+        { label: 'More lifeboats', ok: { text: 'They are ugly, orange and parked where everyone can see them. People sleep better.', fx: { creditsPct: -0.05, mood: 9 } } },
         { label: 'Post a contract on the nearest nest', ok: { text: 'She pins it up at the dock herself. "Somebody has to go and knock on its door," she says. "I would go with them."', fx: { job: 'purge', xp: { combat: 15 } } } },
         { label: 'A Vigil picket at the dock (nobody likes the boots)', ok: { text: 'Six cutters and a great many boots. The band learns some marches.', fx: { danger: -0.2, rep: { vigil: 4 }, mood: -3 } } },
       ],
     },
     homeStruck: {
-      id: 'letter_home_struck', title: 'FROM PEOPLE WHO KNOW', where: 'letter', weight: 0, who: 'farspun', tone: 'bad',
+      id: 'letter_home_struck', title: 'From people who know', where: 'letter', weight: 0, who: 'farspun', tone: 'bad',
       text: 'We hear that {FRAY} has reached your home. It reached ours, once. We will not say that it will be all right. Here is what helped. Boil the water. Keep the school open. Count everyone at dusk, by name, out loud. Do not let anyone be brave alone. We have sent nine people and a stove. They know what to do with the stove.',
       choices: [
         { label: 'Make room for the nine and the stove', ok: { text: 'By the second night there is a queue for the stove, and people in it are arguing about salt.', fx: { mood: 9, rep: { farspun: 4 } } } },

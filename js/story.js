@@ -13,7 +13,7 @@ const Story = (() => {
    *  so doing things out of order only makes it shorter.
    *  @type {Step[]} */
   const STEPS = [
-    { id: 'wake',    title: 'Look at home',        goal: 'Open the home system',                      done: s => !!s.flags.looked || s.ships.some(x => x.trips > 0), at: s => s.home * 16 },
+    { id: 'wake',    title: 'Look at home',        goal: 'Open the home system',                      done: s => !!s.flags.looked || s.ships.some(x => x.trips > 0), at: s => homePort(s, 'capital') },
     { id: 'belt',    title: 'Go to the Belt',      goal: 'Send your ship to the mine',                done: s => s.stats.sold > 0 || s.ships.some(x => x.at === homePort(s, 'mine') || (x.cargo.ORE || 0) > 0), at: s => homePort(s, 'mine') },
     { id: 'buy',     title: 'Fill the hold',       goal: 'Buy ore',                                   done: s => s.stats.sold > 0 || s.ships.some(x => (x.cargo.ORE || 0) >= 5), at: s => homePort(s, 'mine') },
     { id: 'home',    title: 'Bring it home',       goal: 'Fly the ore to the capital',                done: s => s.stats.sold > 0 || s.ships.some(x => x.at === homePort(s, 'capital') && (x.cargo.ORE || 0) > 0), at: s => homePort(s, 'capital') },

@@ -116,7 +116,7 @@ const Game = (() => {
     acceptJob: (/** @type {State} */ s, /** @type {number} */ id, /** @type {boolean} */ pledged) => Jobs.accept(s, id, !!pledged),
     abandonJob: (/** @type {State} */ s, /** @type {number} */ id) => Jobs.abandon(s, id),
     // people and answers
-    talk: (/** @type {State} */ s, /** @type {string} */ npc, /** @type {number} */ sys) => { const n = Npc.get(s, npc); return n ? Npc.talk(s, n, sys) : { ok: false, msg: 'Nobody by that name.' }; },
+    talk: (/** @type {State} */ s, /** @type {string} */ npc, /** @type {number} */ sys) => { const dock = /^c(\d+)$/.exec(npc), n = dock && Eco.port(s, +dock[1]) ? Npc.contact(s, +dock[1]) : Npc.get(s, npc); return n ? Npc.talk(s, n, sys) : { ok: false, msg: 'Nobody by that name.' }; },
     choose: (/** @type {State} */ s, /** @type {number} */ i) => World.choose(s, i),
     battle: (/** @type {State} */ s, /** @type {CommandId[] | 'auto' | 'leave'} */ cmds) => cmds === 'leave' ? Battle.leave(s) : Battle.act(s, cmds),
     adopt: (/** @type {State} */ s, /** @type {string} */ id) => {
@@ -157,7 +157,7 @@ const Game = (() => {
       if (s.pets.some(p => p.seed === c.life?.seed)) return { ok: false, msg: c.life.name + ' is already aboard.' };
       if (!Object.values(x.cargo).some(n => n > 0) && !x.data) return { ok: false, msg: c.life.name + ' wants to see what is in the hold first. Bring any cargo.' };
       World.befriend(s, c.life);
-      return { ok: true, msg: c.life.name + ' comes aboard. ' + c.life.mood };
+      return { ok: true, msg: c.life.name + ' comes aboard. It is ' + c.life.mood + '.' };
     }),
     favourite: (/** @type {State} */ s, /** @type {number} */ i) => { if (!s.pets[i]) return { ok: false, msg: 'No such creature.' }; s.pet = i; return { ok: true, msg: s.pets[i].name + ' takes the good cushion.' }; },
     pet: (/** @type {State} */ s) => {

@@ -4,8 +4,8 @@
 
 const D = (() => {
   const VERSION = 4;
-  const TICK_MS = 500;
-  const SPEEDS = [0, 1, 3, 8];
+  const TICK_MS = 400;
+  const SPEEDS = [0, 1, 3, 9];
   const TICKS_PER_DAY = 10;
 
   /** @type {Record<GoodId, GoodDef>} */

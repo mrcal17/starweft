@@ -29,7 +29,7 @@ const Eco = (() => {
     const p = body(s, id).port;
     if (!p || n <= 0) return 0;
     const deep = 1 + Paths.mod(s, 'depth'), r = fill(p, g), step = n / (p.cap[g] * deep);
-    const cut = D.TUNE.spread + Paths.mod(s, 'spread');
+    const cut = D.TUNE.spread + Paths.mod(s, 'spread') - (ship?.captain.trait === 'haggler' ? 0.02 : 0);
     if (side === 'buy') {
       const friend = Paths.mod(s, 'reciprocal') && (p.mood >= 70 || s.rep[s.systems[id >> 4].owner] >= 25) ? 0.85 : 1;
       return n * D.GOODS[g].base * meanCurve(r, r - step) * (1 + cut) * friend;
@@ -47,7 +47,7 @@ const Eco = (() => {
     const p = port(s, ship.at);
     if (!p) return 0;
     let lo = 0, hi = Math.min(Fleet.free(s, ship), onShelf(s, p, g));
-    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (Math.ceil(quote(s, ship.at, g, m, 'buy')) <= s.credits) lo = m; else hi = m - 1; }
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (Math.ceil(quote(s, ship.at, g, m, 'buy', ship)) <= s.credits) lo = m; else hi = m - 1; }
     return lo;
   }
   /** @param {State} s @param {Port} p @param {number} id @returns {void} remember what the player saw */
@@ -64,7 +64,7 @@ const Eco = (() => {
     if (World.closed(s, ship.at)) return { ok: false, msg: p.name + ' is closed to trade.' };
     n = Math.min(Math.floor(n), maxBuy(s, ship, g));
     if (n <= 0) return { ok: false, msg: Fleet.free(s, ship) <= 0 ? 'The hold is full.' : onShelf(s, p, g) <= 0 ? 'None on the shelf.' : 'Not enough credits.' };
-    const cost = Math.ceil(quote(s, ship.at, g, n, 'buy')), had = ship.cargo[g] || 0;
+    const cost = Math.ceil(quote(s, ship.at, g, n, 'buy', ship)), had = ship.cargo[g] || 0;
     s.credits -= cost;
     p.stock[g] = Math.max(0, p.stock[g] - n / (1 + Paths.mod(s, 'depth')));
     ship.basis[g] = ((ship.basis[g] || 0) * had + cost) / (had + n);

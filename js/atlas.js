@@ -222,7 +222,7 @@ const Atlas = (() => {
   ];
 
   /** Names. A port pattern may hold {B}, the name of the world it stands on.
-   *  @type {{ sysA: string[], sysB: string[], sysC: string[], port: Record<PortKindId, string[]>, first: string[], last: string[], ships: string[], craft: string[], outlaw: string[], traits: Array<{ id: string, name: string, perk: string }> }} */
+   *  @type {{ sysA: string[], sysB: string[], sysC: string[], port: Record<PortKindId, string[]>, first: string[], last: string[], ships: string[], craft: string[], outlaw: string[], traits: Array<{ id: string, name: string, perk: string, fx: string }> }} */
   const NAMES = {
     sysA: ['Ka', 'Ve', 'Tau', 'Or', 'Ze', 'Mi', 'Al', 'Sa', 'Ny', 'Cor', 'Hal', 'Ery', 'Lum', 'Pra', 'Tho', 'Vel', 'Qua', 'Ish', 'Bel', 'Dra', 'Fen', 'Gly', 'Hex', 'Ila', 'Jun', 'Kel', 'Lyr', 'Mar', 'Nov', 'Oph', 'Per', 'Rho', 'Sol', 'Tev', 'Umb', 'Wis', 'Xan', 'Yse', 'Zou', 'Ash', 'Bri', 'Cae', 'Dov', 'Eld', 'Gwy', 'Hes', 'Imo', 'Osk', 'Pell', 'Tam'],
     sysB: ['ra', 'lin', 'dos', 'me', 'tha', 'ven', 'ki', 'ros', 'na', 'bel', 'dur', 'phi', 'gan', 'het', 'ille', 'mon', 'nex', 'ola', 'pis', 'qar', 'rin', 'sho', 'tis', 'une', 'vox', 'wen', 'xis', 'yll', 'zar', 'eth', 'aro', 'bry', 'dell', 'esk', 'fa', 'low', 'mere', 'osh', 'sund', 'wick'],
@@ -273,14 +273,14 @@ const Atlas = (() => {
       'the Slightly Older', 'Short-Measure', 'the Well-Rested', 'Double-Booked', 'the Florist', 'Spare-Teeth', 'the Previously Dead', 'Half-Past', 'the Regrettable', 'No-Forwarding-Address',
     ],
     traits: [
-      { id: 'haggler', name: 'Haggler', perk: 'Never pays the first price, including for soup.' },
-      { id: 'pathminder', name: 'Pathminder', perk: 'Knows the short way, and why most people avoid it.' },
-      { id: 'gunner', name: 'Gunner', perk: 'Steady hands, loud opinions, spotless guns.' },
-      { id: 'tinkerer', name: 'Tinkerer', perk: 'Cannot pass a loose panel without fetching a screwdriver.' },
-      { id: 'storyteller', name: 'Storyteller', perk: 'Leaves every port with a friend and a better version of events.' },
-      { id: 'greenthumb', name: 'Green Thumb', perk: 'Has tomatoes in the airlock, and they are doing well.' },
-      { id: 'nightowl', name: 'Night Owl', perk: 'Best company on the late watch. Allow time before breakfast.' },
-      { id: 'worrier', name: 'Worrier', perk: 'Whatever it is, they have already packed for it.' },
+      { id: 'haggler', name: 'Haggler', perk: 'Never pays the first price, including for soup.', fx: 'Trades 2% better, and pirates listen.' },
+      { id: 'pathminder', name: 'Pathminder', perk: 'Knows the short way, and why most people avoid it.', fx: 'Flies 8% faster.' },
+      { id: 'gunner', name: 'Gunner', perk: 'Steady hands, loud opinions, spotless guns.', fx: '+15% guns.' },
+      { id: 'tinkerer', name: 'Tinkerer', perk: 'Cannot pass a loose panel without fetching a screwdriver.', fx: 'The hull mends slowly between ports.' },
+      { id: 'storyteller', name: 'Storyteller', perk: 'Leaves every port with a friend and a better version of events.', fx: 'Friendships form 50% faster.' },
+      { id: 'greenthumb', name: 'Green Thumb', perk: 'Has tomatoes in the airlock, and they are doing well.', fx: '+5% to uncertain choices.' },
+      { id: 'nightowl', name: 'Night Owl', perk: 'Best company on the late watch. Allow time before breakfast.', fx: 'Surveys 15% faster.' },
+      { id: 'worrier', name: 'Worrier', perk: 'Whatever it is, they have already packed for it.', fx: 'Slips away from trouble more easily.' },
     ],
   };
 
