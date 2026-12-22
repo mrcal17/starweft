@@ -65,8 +65,16 @@ const Story = (() => {
     beginAct(s, 1);
     return { ok: true, msg: 'Good luck, Seven.' };
   }
+  /** Where a knot starts counting. An act counts from its own first day. Free Play has every
+   *  knot at once, so a later one on the same count begins where the earlier ones end.
+   *  @param {State} s @param {KnotDef} k @returns {number} */
+  function start(s, k) {
+    if (k.total || D.LEVEL_STATS.includes(k.stat)) return 0;
+    if (s.story.act !== 5) return s.story.base[k.stat] || 0;
+    return D.KNOTS.reduce((t, o) => o.stat === k.stat && o.act < k.act && !o.total ? t + o.goal : t, 0);
+  }
   /** @param {State} s @param {KnotDef} k @returns {number} progress toward a knot, 0..goal */
-  function progress(s, k) { return U.clamp(s.stats[k.stat] - (k.total || D.LEVEL_STATS.includes(k.stat) ? 0 : s.story.base[k.stat] || 0), 0, k.goal); }
+  function progress(s, k) { return U.clamp(s.stats[k.stat] - start(s, k), 0, k.goal); }
   /** The knots on the table: this act's in a campaign, all of them in Free Play.
    *  @param {State} s @returns {KnotDef[]} */
   function knots(s) { return s.story.act === 5 ? D.KNOTS : D.KNOTS.filter(k => k.act === s.story.act); }
@@ -89,7 +97,7 @@ const Story = (() => {
   /** @type {Record<Strand, { name: string, desc: string, goods: GoodId[], also: string }>} */
   const PIECES = {
     trade:   { name: 'The Span',    desc: 'What you have carried.',   goods: ['ALLOY', 'TECH'], also: 'Alloy and tech, delivered here.' },
-    explore: { name: 'The Pattern', desc: 'What you have learned.',   goods: ['RELIC'],         also: 'Relics and insight brought here, and every world surveyed anywhere.' },
+    explore: { name: 'The Pattern', desc: 'What you have learned.',   goods: ['RELIC'],         also: 'Relics delivered here, insight from anywhere, and every world surveyed.' },
     combat:  { name: 'The Watch',   desc: 'What you have kept safe.', goods: ['CLOTH'],         also: 'Cloth for the pickets here, and every fight won or nest cleared anywhere.' },
   };
   /** Put work into the bridge. What one piece cannot use, the neediest other
@@ -174,7 +182,7 @@ const Story = (() => {
     if (st.hold <= 0) { end(s, false, 'storm', {}); return; }
     if (s.t < st.until) return;
     s.story.storm = null;
-    for (const y of s.systems) y.fray = Math.max(0, y.fray - 40);
+    for (const y of s.systems) if (y.fray) Fray.ebb(s, y, 40);
     s.score += 1500 + Math.round(st.hold * 10);
     s.pending.push({ kind: 'ending' });
     News.add(s, 'you', 'good', 'The storm has passed. The bridge is standing.', s.story.lattice);
@@ -213,7 +221,7 @@ const Story = (() => {
     if (!s.over || !s.over.won || s.launch.mode === 'daily') return { ok: false, msg: 'This thread is finished.' };
     s.over = null; s.pending = [];
     beginAct(s, 5);
-    s.story.base = {};
+    s.flags.carried = 1;
     for (const k of knots(s)) if (progress(s, k) >= k.goal && !s.story.knots.includes(k.id)) s.story.knots.push(k.id); // already done, already paid for
     return { ok: true };
   }

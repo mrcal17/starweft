@@ -11,7 +11,7 @@ const Game = (() => {
 
   /** @type {Launch} */
   const DEFAULTS = { mode: 'campaign', seed: 'orchard', archetype: 'courier', pressure: 'standard', size: 'medium', shape: 'spiral', home: 'sol', conditions: [], fray: true, tutorial: true, shipName: '', hue: 38 };
-  const STATS = /** @type {StatKey[]} */ (['profit', 'sold', 'loopTrips', 'jobsKept', 'jobsBroken', 'portsTraded', 'happyPorts', 'joyPorts', 'topRep', 'works', 'fleetCargo', 'relieved', 'surveyed', 'charted', 'landings', 'relics', 'wonders', 'sectors', 'dataSold', 'fragments', 'woven', 'critters', 'battles', 'bounties', 'purged', 'cleansed', 'weavers', 'safeSystems', 'shipsLost']);
+  const STATS = /** @type {StatKey[]} */ (['profit', 'sold', 'loopTrips', 'jobsKept', 'jobsBroken', 'portsTraded', 'happyPorts', 'joyPorts', 'works', 'relieved', 'surveyed', 'charted', 'landings', 'relics', 'wonders', 'sectors', 'fragments', 'woven', 'battles', 'bounties', 'purged', 'cleansed', 'weavers', 'safeSystems', 'shipsLost']);
 
   /** @param {Partial<Launch>} [opts] @returns {State} */
   function newGame(opts = {}) {
@@ -27,12 +27,11 @@ const Game = (() => {
       rep: { free: 0, helix: 5, mariners: 10, vigil: 0, synod: 0, severed: -15, farspun: -5 }, xp: { trade: 0, explore: 0, combat: 0 }, nodes: [], charters: [],
       stats: /** @type {State['stats']} */ (Object.fromEntries(STATS.map(k => [k, 0]))), flags: {}, seen: {},
       pets: [], pet: -1,
-      fray: { on: launch.fray, name: '', temper: 'methodical', origin: 0, wake: 1e9, next: null, heard: false, peak: 0 },
+      fray: { on: launch.fray, name: '', temper: 'methodical', origin: 0, wake: 1e9, next: null, woken: false, peak: 0 },
       story: { act: 0, step: 0, actStart: 0, knots: [], base: {}, lattice: g.lattice, pieces: { trade: 0, explore: 0, combat: 0 }, storm: null, ending: null },
       pending: [], tapestry: [], over: null,
     };
     s.credits = Math.max(150, arch.credits + Paths.mod(s, 'startCredits'));
-    s.insight = Math.max(0, Paths.mod(s, 'startInsight'));
     s.slack = Math.max(0, D.PRESSURES[launch.pressure].slack + Paths.mod(s, 'slack'));
     s.xp[arch.strand] = 15;
     const home = s.systems[s.home], dock = home.bodies.find(b => b.port?.kind === 'capital') || home.bodies[0];

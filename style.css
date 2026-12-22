@@ -470,4 +470,3 @@ small.spec { display: block; }
   .places, .grid { grid-template-columns: 1fr; }
 }
 body.still * { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

@@ -61,7 +61,6 @@ const World = (() => {
   function befriend(s, c) {
     if (s.pets.some(p => p.seed === c.seed)) return;
     s.pets.push(c);
-    Paths.stat(s, 'critters');
     if (s.pet < 0) s.pet = s.pets.length - 1;
     Game.signal({ cue: 'pet' });
   }
@@ -94,7 +93,7 @@ const World = (() => {
     if (fx.mood) { const n = fx.mood; for (const b of c.body >= 0 && Eco.port(s, c.body) ? [Eco.body(s, c.body)] : y.bodies) if (b.port) b.port.mood = U.clamp(b.port.mood + n, 0, 100); out.push(sign(n) + ' mood here'); }
     if (fx.bond && c.npc && s.npcs[c.npc]) { Npc.bond(s, s.npcs[c.npc], fx.bond, fx.bond > 0 ? 'You were good to them at ' + y.name + '.' : 'You let them down at ' + y.name + '.'); out.push(s.npcs[c.npc].name + (fx.bond > 0 ? ' will remember this kindly' : ' will remember this')); }
     if (fx.xp) for (const k of Paths.STRANDS) if (fx.xp[k]) { Paths.gain(s, k, fx.xp[k] || 0); out.push(sign(fx.xp[k] || 0) + ' ' + Paths.INFO[k].name.toLowerCase() + ' experience'); }
-    if (fx.fray && s.fray.on) { y.fray = U.clamp(y.fray + fx.fray, 0, 95); out.push('Fray ' + sign(fx.fray) + ' here'); }
+    if (fx.fray && (y.fray || (fx.fray > 0 && Fray.awake(s)))) { if (fx.fray < 0) Fray.ebb(s, y, -fx.fray); else y.fray = Math.max(y.fray, Math.min(95, y.fray + fx.fray)); out.push('Fray ' + sign(fx.fray) + ' here'); }
     if (fx.danger) { y.danger = U.clamp(Math.round((y.danger + fx.danger) * 1000) / 1000, 0, 0.95); out.push(fx.danger > 0 ? y.name + ' is more dangerous' : y.name + ' is safer'); }
     if (fx.reveal) {
       const d = U.hops(s.systems, [c.sys]), dark = s.systems.filter(o => o.known === 0).sort((a, b) => d[a.id] - d[b.id]).slice(0, fx.reveal);

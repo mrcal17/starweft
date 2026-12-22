@@ -38,17 +38,31 @@ const Fleet = (() => {
     return fit;
   }
 
-  /** Nobody leaves a relic behind for a crate of gas. Puts off the cheapest loose cargo, never what a contract is waiting for.
-   *  @param {State} s @param {Ship} ship @param {number} n @returns {void} */
-  function makeRoom(s, ship, n) {
+  /** Put cargo off, the cheapest first, and what contracts are waiting for last of all.
+   *  @param {State} s @param {Ship} ship @param {number} n @param {boolean} [all] even promised goods and relics @returns {string} what went */
+  function shed(s, ship, n, all) {
     const promised = Jobs.active(s).map(j => j.good), out = [];
-    const loose = /** @type {GoodId[]} */ (Object.keys(ship.cargo)).filter(g => g !== 'RELIC' && !promised.includes(g)).sort((a, b) => D.GOODS[a].base - D.GOODS[b].base);
-    for (const g of loose) {
-      const k = Math.min(n - free(s, ship), ship.cargo[g] || 0);
+    const last = /** @param {GoodId} g */ g => g === 'RELIC' || promised.includes(g) ? 1 : 0;
+    const ids = /** @type {GoodId[]} */ (Object.keys(ship.cargo)).filter(g => all || !last(g)).sort((a, b) => last(a) - last(b) || D.GOODS[a].base - D.GOODS[b].base);
+    for (const g of ids) {
+      const k = Math.min(n, ship.cargo[g] || 0);
       if (k <= 0) break;
-      Eco.drop(ship, g, k); out.push(k + ' ' + D.GOODS[g].name);
+      Eco.drop(ship, g, k); n -= k; out.push(k + ' ' + D.GOODS[g].name);
     }
-    if (out.length) Game.signal({ toast: ship.name + ' leaves ' + out.join(' and ') + ' to make room for a relic.' });
+    return out.join(' and ');
+  }
+  /** Nobody leaves a relic behind for a crate of gas. @param {State} s @param {Ship} ship @param {number} n @returns {void} */
+  function makeRoom(s, ship, n) {
+    const out = shed(s, ship, n - free(s, ship));
+    if (out) Game.signal({ toast: ship.name + ' leaves ' + out + ' to make room for a relic.' });
+  }
+  /** A new rule may have made every hold smaller. @param {State} s @returns {void} */
+  function trim(s) {
+    for (const x of s.ships) {
+      const st = stats(s, x), out = shed(s, x, used(x) - st.cargo, true);
+      x.hp = Math.min(x.hp, st.hp);
+      if (out) News.add(s, 'you', 'odd', x.name + ' has less room now, and left ' + out + ' behind.', x.sys);
+    }
   }
 
   // -------------------------------------------------------------------- making
@@ -68,11 +82,8 @@ const Fleet = (() => {
     };
     ship.hp = stats(s, ship).hp;
     s.ships.push(ship);
-    fleetCargo(s);
     return ship;
   }
-  /** @param {State} s @returns {void} */
-  function fleetCargo(s) { s.stats.fleetCargo = s.ships.reduce((t, x) => t + stats(s, x).cargo, 0); }
   /** @param {State} s @param {number} at @returns {boolean} */
   function hasYard(s, at) { return !!Eco.port(s, at)?.works.includes('yard'); }
   /** @param {State} s @param {HullId} h @returns {number} */
@@ -99,7 +110,6 @@ const Fleet = (() => {
     const back = Math.round(D.HULLS[ship.hull].cost * 0.5 * (0.4 + 0.6 * ship.hp / stats(s, ship).hp));
     s.credits += back;
     s.ships.splice(s.ships.indexOf(ship), 1);
-    fleetCargo(s);
     return { ok: true, msg: ship.name + ' sold for ' + U.fmt(back) + '. ' + ship.captain.name + ' waves from the dock.' };
   }
   /** @param {State} s @param {Ship} ship @param {ModuleId} m @returns {Result} */
@@ -112,7 +122,6 @@ const Fleet = (() => {
     const was = stats(s, ship).hp;
     ship.mods.push(m);
     ship.hp += stats(s, ship).hp - was;
-    fleetCargo(s);
     return { ok: true, msg: D.MODULES[m].name + ' fitted.' };
   }
   /** @param {State} s @param {Ship} ship @param {ModuleId} m @returns {Result} */
@@ -125,7 +134,6 @@ const Fleet = (() => {
     if (used(ship) > st.cargo || ship.pax.length > st.berths) { ship.mods.splice(i, 0, m); return { ok: false, msg: 'Empty the hold first.' }; }
     ship.hp = Math.min(ship.hp, st.hp);
     s.credits += Math.round(D.MODULES[m].cost * 0.5);
-    fleetCargo(s);
     return { ok: true, msg: D.MODULES[m].name + ' removed.' };
   }
   /** @param {State} s @param {Ship} ship @returns {number} */
@@ -179,7 +187,7 @@ const Fleet = (() => {
   /** @param {State} s @param {Ship} ship @param {number} a @param {number} b @returns {number} */
   function fuelCost(s, ship, a, b) {
     const l = lane(s, a, b);
-    let c = (l ? l.len : 0) * stats(s, ship).fuel * D.TUNE.fuelCost * (1 + Paths.mod(s, 'fuel'));
+    let c = (l ? l.len : 0) * stats(s, ship).fuel * D.TUNE.fuelCost;
     if (Paths.mod(s, 'livingCargo') && ship.pax.length) c *= 2;
     if (Paths.mod(s, 'longWatch') && armed(s, ship)) c *= 2;
     return c;
@@ -216,18 +224,21 @@ const Fleet = (() => {
     ship.at = -1; ship.path = path;
   }
 
+  /** Everything that might stop this ship as it enters a system, and how likely each is.
+   *  @param {State} s @param {Ship} ship @param {number} sys @returns {Array<{ who: 'fray' | 'pirate' | 'law', p: number }>} */
+  function hostiles(s, ship, sys) {
+    const y = s.systems[sys], /** @type {ReturnType<typeof hostiles>} */ out = [];
+    if (s.story.act === 0) return out;
+    if (y.fray >= 35 && !World.warded(s, sys)) out.push({ who: 'fray', p: y.fray / 210 });
+    if (threat(s, sys) && !guarded(s, sys) && !(Paths.mod(s, 'livingCargo') && ship.pax.length)) out.push({ who: 'pirate', p: D.TUNE.intercept });
+    if (D.GOODS.SHINE.illegal?.includes(y.owner) && (ship.cargo.SHINE || 0) > 0 && !stats(s, ship).hide) out.push({ who: 'law', p: 0.28 });
+    return out;
+  }
   /** Chance that something hostile stops this ship as it enters a system.
    *  @param {State} s @param {Ship} ship @param {number} sys @returns {number} */
   function interceptChance(s, ship, sys) {
-    const y = s.systems[sys];
-    let p = 0;
-    if (y.fray >= 35 && !World.warded(s, sys)) p = 1 - (1 - p) * (1 - y.fray / 210);
-    if (threat(s, sys) && !guarded(s, sys) && !(Paths.mod(s, 'livingCargo') && ship.pax.length)) p = 1 - (1 - p) * (1 - D.TUNE.intercept);
-    const law = D.GOODS.SHINE.illegal?.includes(y.owner) && (ship.cargo.SHINE || 0) > 0 && !stats(s, ship).hide;
-    if (law) p = 1 - (1 - p) * 0.72;
-    if (Paths.mod(s, 'quietWake')) p *= used(ship) === 0 ? 0 : 1.2;
-    if (s.story.act === 0) p = 0;
-    return U.clamp(p, 0, 0.9);
+    const p = 1 - hostiles(s, ship, sys).reduce((t, o) => t * (1 - o.p), 1);
+    return U.clamp(Paths.mod(s, 'quietWake') ? p * (used(ship) ? 1.2 : 0) : p, 0, 0.9);
   }
   /** @param {State} s @param {number} sys @returns {Craft | undefined} a pirate lying in wait */
   function threat(s, sys) { return s.crafts.find(c => c.kind === 'pirate' && c.sys === sys && !c.leg); }
@@ -245,9 +256,9 @@ const Fleet = (() => {
     chart(s, sys);
     const y = s.systems[sys], manual = !ship.order || ship.order.kind === 'scan' || ship.order.kind === 'land';
     if (U.chance(s, interceptChance(s, ship, sys))) {
-      const pirate = threat(s, sys), lawful = D.GOODS.SHINE.illegal?.includes(y.owner) && (ship.cargo.SHINE || 0) > 0;
+      const who = U.weighted(s, hostiles(s, ship, sys), o => o.p)?.who, pirate = who === 'pirate' && threat(s, sys);
       if (pirate) Battle.start(s, ship, { craft: pirate, why: pirate.name + ' slides out of the glare and paints you.' });
-      else if (lawful) Battle.start(s, ship, { foe: 'cutter', faction: y.owner, why: 'A cutter hails: "Open your hold, please. All of it."' });
+      else if (who === 'law') Battle.start(s, ship, { foe: 'cutter', faction: y.owner, why: 'A cutter hails: "Open your hold, please. All of it."' });
       else Battle.start(s, ship, { foe: y.fray > 75 && U.chance(s, 0.4) ? 'weaver' : 'frayling', why: 'Loose thread, drifting. Then it notices you.' });
     } else if (manual && s.story.act > 0) World.maybe(s, U.chance(s, 0.35) ? 'lane' : 'arrive', { sys, body: -1, ship: ship.id, npc: null, site: -1 }, 0.17);
   }
@@ -267,7 +278,7 @@ const Fleet = (() => {
     Paths.gain(s, 'explore', (first ? 12 : 5) * (1 + bonus));
     s.score += first ? 40 : 10;
     Paths.stitch(s, 'explore', s.sectors[y.sector].hue, first ? 5 : 2);
-    if (first) News.add(s, 'you', 'good', 'First light in ' + s.sectors[y.sector].name + '.', sys);
+    if (first) News.add(s, 'you', 'good', 'First light in ' + s.sectors[y.sector].name + '. ' + (Atlas.SECTORS.find(k => k.id === s.sectors[y.sector].kind)?.blurb || ''), sys);
     Game.signal({ cue: 'discover', at: sys });
   }
   /** @param {State} s @param {Ship} ship @returns {void} */
@@ -500,7 +511,6 @@ const Fleet = (() => {
     s.ships.splice(i, 1);
     Paths.stat(s, 'shipsLost');
     Jobs.shipLost(s, ship);
-    fleetCargo(s);
     News.add(s, 'you', 'bad', ship.name + ' was lost: ' + how + ' ' + ship.captain.name + ' and the crew made the pods.', ship.sys);
     Game.signal({ cue: 'lose', tone: 'bad', toast: ship.name + ' is lost. The crew are safe.' });
     if (s.ships.length) { Story.letter(s, 'firstLoss'); return; }
@@ -515,7 +525,7 @@ const Fleet = (() => {
   }
 
   return {
-    byId, stats, used, free, armed, load, captain, create, hasYard, price, buy, scrap, fit, unfit, repairCost, repair, lane, laneTicks, plan, go, interceptChance, threat, guarded,
+    byId, stats, used, free, armed, load, trim, captain, create, hasYard, price, buy, scrap, fit, unfit, repairCost, repair, lane, laneTicks, plan, go, interceptChance, threat, guarded,
     chart, surveyTicks, survey, land, setOrder, weaveCost, weave, tick, lose, MAX,
   };
 })();

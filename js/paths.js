@@ -100,6 +100,7 @@ const Paths = (() => {
   function adopt(s, id) {
     s.charters.push(id);
     touch(s);
+    Fleet.trim(s);
     News.add(s, 'you', 'good', 'Charter signed: ' + D.CHARTERS[id].name + '. ' + D.CHARTERS[id].line);
     Game.signal({ cue: 'charter' });
   }

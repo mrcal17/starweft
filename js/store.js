@@ -4,7 +4,7 @@
 // @ts-check
 
 const Store = (() => {
-  const KEY = { run: 'starweft.v4.run', chronicle: 'starweft.v4.chronicle', prefs: 'starweft.v4.prefs' };
+  const KEY = { run: 'starweft.v4.run', aside: 'starweft.v4.aside', chronicle: 'starweft.v4.chronicle', prefs: 'starweft.v4.prefs' };
   /** @returns {Storage | null} */
   function box() { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } }
   /** @param {string} k @returns {any} */
@@ -18,9 +18,16 @@ const Store = (() => {
   /** @returns {State | null} a run this build can really continue, or nothing */
   function loadRun() {
     const s = read(KEY.run);
-    if (!s || s.v !== D.VERSION || !Array.isArray(s.systems) || !Array.isArray(s.ships)) return null;
-    try { return Game.validate(s).length ? null : s; } catch { return null; }
+    try { if (s && s.v === D.VERSION && !Game.validate(s).length) return s; } catch { /* not a run */ }
+    try { // whatever that was, the next save must not write over it
+      const b = box(), raw = b?.getItem(KEY.run);
+      if (b && raw) { b.setItem(KEY.aside, raw); b.removeItem(KEY.run); aside = true; }
+    } catch { /* storage is full or shut; leave it where it is */ }
+    return null;
   }
+  let aside = false;
+  /** @returns {boolean} whether a run that would not open was put to one side just now */
+  function setAside() { return aside; }
   /** @returns {void} */
   function clearRun() { try { box()?.removeItem(KEY.run); } catch { /* nothing to clear */ } }
   /** @returns {boolean} whether a save from the old game is sitting here, untouched */
@@ -35,7 +42,9 @@ const Store = (() => {
   /** Write a finished run into the book. @param {State} s @returns {Chronicle} */
   function record(s) {
     const c = chronicle(), score = Story.score(s), date = new Date().toISOString().slice(0, 10);
-    if (s.over) c.runs.unshift({ seed: s.launch.seed, mode: s.launch.mode, archetype: s.launch.archetype, pressure: s.launch.pressure, t: s.t, score, won: s.over.won, cause: s.over.cause, ending: s.story.ending, ship: s.ships[0]?.name || s.launch.shipName, date, tapestry: s.tapestry.slice(-240) });
+    // a run carried on after its ending is still one run: its first entry goes, its victory stays
+    const at = s.flags.carried ? c.runs.findIndex(r => r.won && r.seed === s.launch.seed && r.mode === s.launch.mode) : -1, first = at < 0 ? null : c.runs.splice(at, 1)[0];
+    if (s.over) c.runs.unshift({ seed: s.launch.seed, mode: s.launch.mode, archetype: s.launch.archetype, pressure: s.launch.pressure, t: s.t, score: Math.max(score, first?.score || 0), won: !!first || s.over.won, cause: first?.cause || s.over.cause, ending: s.story.ending, ship: s.ships[0]?.name || s.launch.shipName, date, tapestry: s.tapestry.slice(-240) });
     c.runs = c.runs.slice(0, 24);
     if (s.story.ending && !c.endings.includes(s.story.ending)) c.endings.push(s.story.ending);
     for (const f of Atlas.FRAGMENTS) if (s.flags['frag_' + f.id] && !c.fragments.includes(f.id)) c.fragments.push(f.id);
@@ -65,8 +74,9 @@ const Store = (() => {
   function decode(text) {
     const [seed, mode, archetype, pressure, size, shape, home, fray, ...conditions] = text.trim().split('.');
     if (!seed || !/^[\w-]{1,32}$/.test(seed) || !['campaign', 'free', 'daily'].includes(mode) || !(archetype in D.ARCHETYPES) || !(pressure in D.PRESSURES) || !(size in D.SIZES) || !['spiral', 'ring', 'clusters', 'disc'].includes(shape) || !['sol', 'wild'].includes(home)) return null;
-    return /** @type {Partial<Launch>} */ ({ seed, mode, archetype, pressure, size, shape, home, fray: fray !== 'calm', conditions: conditions.filter(c => c in D.CONDITIONS).slice(0, 3) });
+    if (mode === 'daily' && !/^day-\d{4}-\d\d-\d\d$/.test(seed)) return null;
+    return /** @type {Partial<Launch>} */ ({ seed, mode, archetype, pressure, size, shape, home, fray: fray !== 'calm' || mode !== 'free', conditions: conditions.filter(c => c in D.CONDITIONS).slice(0, 3) });
   }
 
-  return { KEY, saveRun, loadRun, clearRun, hasOld, chronicle, record, learned, prefs, setPrefs, code, decode };
+  return { KEY, saveRun, loadRun, setAside, clearRun, hasOld, chronicle, record, learned, prefs, setPrefs, code, decode };
 })();

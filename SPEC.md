@@ -91,7 +91,9 @@ it goes and how fast.
 - It wakes 1,500 ticks into act 1 (`D.TUNE.frayWake`), or within 150 ticks of act 2.
   Severe and some conditions change the first number.
 - Each system has a level from 0 to 100. At 30 a nest forms. From 60 it can spread.
-- It names its next target and the time it will cross. If the source has been pushed
+- It picks its next target early. You hear which, and when, in the last 12 days
+  (`D.TUNE.frayWarn`), or at once with Deep Ear or a Relay you raised, or when somebody
+  in a port tells you. If the source has been pushed
   under 45 by then, it does not cross.
 - From 35 it can stop ships that enter. At 100 the ports go silent.
 - It moves faster in later acts and fastest in the storm.
@@ -113,7 +115,7 @@ Every strand has an answer:
   that curve, so it moves the price as it goes. Brokers take 4% (`D.TUNE.spread`).
 - Goods sold back to the port they came from never make a profit.
 - Shine is illegal in Vigil, Helix and Synod space. A cutter may stop a ship that
-  carries it. A False Hold makes that less likely.
+  carries it. A False Hold hides it.
 - Fuel is paid per lane. A ship with no money still flies.
 - One ship may fly a standing trade loop. With Standing Orders, every ship may.
 - There are 9 hulls (`D.HULLS`) and 12 modules (`D.MODULES`). Larger hulls need a
@@ -321,10 +323,9 @@ alone." "Leave enough for the return." "A route is a promise made physical."
 
 ## 15. Known gaps and not done
 
-- Deep Ear and the Relay are described as giving earlier word of the Fray. The game
-  always shows the next target once the Fray is awake, so neither adds a warning.
 - There is no save export or import, no second save slot and no save migration. A
-  save that fails its checks is not opened, and the game does not say so.
+  save that fails its checks is not opened. The game says so and keeps it in the
+  browser, but offers no way to get it back.
 - There is no online scoreboard. Daily scores stay in one browser.
 - Keys cannot be changed. Sounds have no captions. There is no colour-blind mode.
 - Stars and ships on the map cannot be focused one by one. Keyboard and screen-reader
@@ -350,7 +351,7 @@ each cut, so the last column is read from the design that replaced it.
 | 30 charters in five families, with slots, rerolls and swaps | 18, kept for the whole run | a smaller set, each with a catch |
 | Six pledge families, with renegotiation | any contract can be pledged; no renegotiation | a pledge became a stake, not a kind of work |
 | Ten objective families, each with three kinds of answer | 7 contract kinds and 33 knots | goals you can count |
-| A five-stage pressure cycle with several kinds of Fray | one Fray with 4 tempers and a named next target | one threat to read |
+| A five-stage pressure cycle with several kinds of Fray | one Fray with 4 tempers, which can be heard coming | one threat to read |
 | Conflict fought on the map with supplies, retreat lines and concessions | short fights on their own screen, which you may hand to the captain. The old plan ruled out a required battle game. | the foe's intent and your answer sit side by side |
 | Leaving a run early as a safe, lesser result | ending a run early records nothing | there is no campaign to carry it into |
 | Loop policies: reserves, priorities, risk limits | trade loops, survey and patrol orders | not built |

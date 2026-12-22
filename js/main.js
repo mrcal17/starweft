@@ -7,12 +7,14 @@ const Main = (() => {
   /** @type {State | null} */ let s = null;       // the run being played
   /** @type {State | null} */ let demo = null;    // the galaxy turning behind the title
   let prefs = Store.prefs(), chron = Store.chronicle(), saved = Store.loadRun(), dirty = true, recorded = false;
-  const today = new Date().toISOString().slice(0, 10), canvas = /** @type {HTMLCanvasElement} */ (Dom.get('map'));
+  /** @returns {string} the date the daily thread goes by */
+  const today = () => new Date().toISOString().slice(0, 10);
+  const canvas = /** @type {HTMLCanvasElement} */ (Dom.get('map'));
   /** @type {Ui} */
   const ui = {
     view: { level: 'galaxy', sys: 0, body: -1, ship: -1, hover: null, layer: 'none', good: null, weave: -1, beacon: -1 },
     sheet: '', tab: 'market', codex: 'relay', qty: 10, craft: -1, node: '', filter: 'all', speed: 0, edit: false, loop: null, say: null, goals: false, narrow: false, layers: false, find: '',
-    front: 'title', back: '', setup: Object.assign({}, Game.DEFAULTS, { conditions: [] }), code: '', cmds: [], card: -1, ask: null,
+    front: 'title', setup: Object.assign({}, Game.DEFAULTS, { conditions: [] }), code: '', cmds: [], card: -1, ask: null,
   };
   const v = ui.view;
   /** speed to return to when the player gives the order the clock was waiting for */ let held = 0;
@@ -22,7 +24,7 @@ const Main = (() => {
   function freshSeed() { const w = Atlas.NAMES.ships, r = crypto.getRandomValues(new Uint32Array(2)); return w[r[0] % w.length].toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) + '-' + r[1] % 1000; }
   /** @param {State} run @returns {void} */
   function enter(run) {
-    s = run; demo = null; saved = null; recorded = !!s.over;
+    s = run; demo = null; saved = null; recorded = !!s.over; broken = false;
     Object.assign(ui, { sheet: '', tab: 'market', craft: -1, speed: 0, edit: false, loop: null, say: null, front: '', cmds: [], ask: null, layers: false });
     Object.assign(v, { level: 'galaxy', sys: s.home, body: -1, ship: s.ships[0]?.id ?? -1, hover: null, weave: -1, beacon: -1, layer: 'none' });
     held = 1; was.clear(); left = 0; Dom.hush(true);
@@ -35,7 +37,7 @@ const Main = (() => {
   function toTitle() { save(); s = null; ui.front = 'title'; ui.ask = null; ui.sheet = ''; saved = Store.loadRun(); chron = Store.chronicle(); dream(); dirty = true; }
   /** The title's galaxy: a real one, with real traffic, already explored. @returns {void} */
   function dream() {
-    demo = Game.newGame({ mode: 'free', tutorial: false, seed: 'title-' + today, home: 'wild', shape: 'spiral', size: 'medium', fray: false });
+    demo = Game.newGame({ mode: 'free', tutorial: false, seed: 'title-' + today(), home: 'wild', shape: 'spiral', size: 'medium', fray: false });
     for (const y of demo.systems) y.known = 2;
     demo.ships = []; demo.pending = []; demo.news = [];
     Object.assign(v, { level: 'galaxy', sys: demo.home, body: -1, ship: -1, hover: null, layer: 'none', weave: -1, beacon: -1 });
@@ -43,7 +45,7 @@ const Main = (() => {
   }
   /** @returns {void} */
   function save() {
-    if (!s) return;
+    if (!s || broken) return; // never write a broken run over a good one
     if (s.over) { if (!recorded) { recorded = true; chron = Store.record(s); } Store.clearRun(); }
     else if (!Store.saveRun(s) && !warned) { warned = true; Dom.toast('This browser will not let the game save. Keep the tab open.', 'bad'); }
   }
@@ -179,11 +181,11 @@ const Main = (() => {
     // starting
     continue: () => { const run = saved || Store.loadRun(); if (run) enter(run); },
     quick: () => launch(Object.assign({}, Game.DEFAULTS, { seed: freshSeed(), hue: 38 })),
-    again: () => { const l = /** @type {State} */ (s).launch; toTitle(); ui.setup = l.mode === 'daily' ? Scenes.daily(today) : Object.assign({}, l, { seed: freshSeed(), tutorial: false }); ui.front = 'setup'; },
-    setup: mode => { ui.setup = mode === 'daily' ? Scenes.daily(today) : Object.assign({}, Game.DEFAULTS, { mode, conditions: [], seed: freshSeed(), tutorial: mode === 'campaign' && !chron.tutorialDone, hue: Math.floor(crypto.getRandomValues(new Uint8Array(1))[0] / 256 * 360) }); ui.front = 'setup'; },
+    again: () => { const l = /** @type {State} */ (s).launch; toTitle(); ui.setup = l.mode === 'daily' ? Scenes.daily(today()) : Object.assign({}, l, { seed: freshSeed(), tutorial: false }); ui.front = 'setup'; },
+    setup: mode => { ui.setup = mode === 'daily' ? Scenes.daily(today()) : Object.assign({}, Game.DEFAULTS, { mode, conditions: [], seed: freshSeed(), tutorial: mode === 'campaign' && !chron.tutorialDone, hue: Math.floor(crypto.getRandomValues(new Uint8Array(1))[0] / 256 * 360) }); ui.front = 'setup'; },
     set: (k, val) => { const l = ui.setup; if (k === 'cond') l.conditions = l.conditions.includes(val) ? l.conditions.filter(c => c !== val) : l.conditions.concat(val); else /** @type {any} */ (l)[k] = val; },
     reseed: () => { ui.setup.seed = freshSeed(); },
-    decode: () => { const d = Store.decode(/** @type {HTMLInputElement} */ (document.getElementById('code')).value); if (d) { Object.assign(ui.setup, d); Dom.toast('Loaded that galaxy.', 'good', '', true); } else Dom.toast('That is not a galaxy code.', 'bad'); },
+    decode: () => { const d = Store.decode(/** @type {HTMLInputElement} */ (document.getElementById('code')).value); if (d) { Object.assign(ui.setup, d.mode === 'daily' ? Scenes.daily((d.seed || '').slice(4)) : d); Dom.toast('Loaded that galaxy.', 'good', '', true); } else Dom.toast('That is not a galaxy code.', 'bad'); },
     launch: () => { if (!saved || ui.ask) launch(ui.setup); else ui.ask = { text: 'You have a run in progress (' + (saved.ships[0]?.name || 'unnamed') + ', day ' + Math.floor(saved.t / D.TICKS_PER_DAY) + '). Starting a new one replaces it.', yes: 'Start the new one', act: 'launch' }; },
   };
   /** @returns {number} where a conversation is happening */
@@ -391,7 +393,7 @@ const Main = (() => {
     dirty = false;
     ui.narrow = innerWidth < 760;
     const hud = Dom.get('hud'), sc = Dom.get('scene'), sh = Dom.get('sheet');
-    const now = Scenes.current(s, ui, { run: saved, chron, prefs, date: today, old: Store.hasOld() });
+    const now = Scenes.current(s, ui, { run: saved, chron, prefs, date: today(), old: Store.hasOld(), aside: Store.setAside() });
     if (now.id && !sc.contains(document.activeElement) && document.activeElement !== document.body) before = /** @type {HTMLElement} */ (document.activeElement);
     sc.hidden = !now.id; sc.className = now.id.split(':')[0]; document.body.classList.toggle('titled', !s);
     Dom.morph(sc, now.html);
@@ -469,7 +471,7 @@ const Main = (() => {
     if (dirty && now - drawn > 110) { drawn = now; render(); beacon(); }
     Dom.paint(document, now, prefs.motion);
     if (now - mood > 300) { mood = now; const y = v.sys >= 0 ? q.systems[v.sys] : q.systems[q.home]; Sound.mood({ scale: v.level === 'world' ? 'planet' : v.level, fray: y.fray / 100, battle: q.pending[0]?.kind === 'battle', joy: joy(q, y), paused: !!s && !ui.speed, seed: U.hash(q.launch.seed) }); }
-    if (now - kept > 15000) { kept = now; if (s && !broken) save(); }
+    if (now - kept > 15000) { kept = now; save(); }
   }
   /** @param {State} q @param {Sys} y @returns {number} 0..1 */
   function joy(q, y) { const p = y.bodies.map(b => Eco.port(q, b.id)).filter(x => !!x); return p.length ? p.reduce((t, x) => t + (x ? x.mood : 0), 0) / p.length / 100 : 0.5; }

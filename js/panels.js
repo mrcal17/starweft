@@ -5,7 +5,7 @@
 
 /** Interface state, owned by main.js and never saved with a run.
  *  @typedef {{ view: View, sheet: '' | 'jobs' | 'paths' | 'codex' | 'fleet', tab: string, codex: string, qty: number, craft: number, node: string, filter: string, speed: number, edit: boolean, loop: { a: number, ga: string, b: number, gb: string } | null, say: { npc: string, text: string } | null, goals: boolean, narrow: boolean, layers: boolean, find: string,
- *   front: '' | 'title' | 'setup' | 'menu' | 'settings' | 'help' | 'chronicle' | 'postcard' | 'name', back: string, setup: Launch, code: string, cmds: CommandId[], card: number, ask: { text: string, yes: string, act: string } | null }} Ui */
+ *   front: '' | 'title' | 'setup' | 'menu' | 'settings' | 'help' | 'chronicle' | 'postcard' | 'name', setup: Launch, code: string, cmds: CommandId[], card: number, ask: { text: string, yes: string, act: string } | null }} Ui */
 
 const Panels = (() => {
   const e = Dom.esc, HUE = Paths.INFO;
@@ -41,7 +41,7 @@ const Panels = (() => {
       + '<span class="stat" data-tip="Credits">&curren; ' + cr(s.credits) + '</span>'
       + '<button type="button" class="stat" data-do="sheet:paths" data-tip="Insight: spend it on the Astrolabe">&#10022; <b>' + s.insight + '</b></button>'
       + '<span class="stat wide" data-tip="Slack: how many times the Guild will still help you out">&#8767; <b>' + s.slack + '</b></span>'
-      + (Fray.awake(s) ? '<button type="button" class="stat fray" data-do="layer:fray" data-tip="' + e(s.fray.name + '. ' + Fray.TEMPERS[s.fray.temper].desc + (s.fray.next && s.fray.heard ? ' Next: ' + s.systems[s.fray.next.to].name + ', in ' + days(s.fray.next.at - s.t) + '.' : '')) + '">&#8823; <b>' + held + '</b></button>' : '')
+      + (Fray.awake(s) ? '<button type="button" class="stat fray" data-do="layer:fray" data-tip="' + e(s.fray.name + '. ' + Fray.TEMPERS[s.fray.temper].desc + (s.fray.next?.told ? ' Next: ' + s.systems[s.fray.next.to].name + ', in ' + days(s.fray.next.at - s.t) + '.' : '')) + '">&#8823; <b>' + held + '</b></button>' : '')
       + '<span class="stat day" data-tip="' + e(D.ACTS[s.story.act].name) + '">Day <b>' + Math.floor(s.t / D.TICKS_PER_DAY) + '</b></span></div>'
       + '<div class="clock' + (waiting ? ' waiting' : '') + '" role="group" aria-label="Speed">' + ['&#10074;&#10074;', '&#9654;', '&#9654;&#9654;', '&#9654;&#9654;&#9654;'].map((g, i) => btn('speed:' + i, g, { on: ui.speed === i, name: names[i], title: names[i] + (i ? ' (' + i + ')' : ' (Space)') })).join('') + '</div>';
   }
@@ -148,7 +148,7 @@ const Panels = (() => {
       + '<div class="body"><div class="chips">' + (y.id === s.home ? chip('Home', 38) : '') + (y.wonder ? chip('Wonder', 45) : '') + chip(e(f.short), f.hue, f.name + '. ' + f.creed) + (danger > 0.02 ? chip((danger > 0.45 ? 'Dangerous' : danger > 0.18 ? 'Risky' : 'Fairly safe') + ' ' + odds(danger), 350, 'How likely pirates are to settle here') : chip('Safe', 150)) + (y.fray > 0 ? chip('Fray ' + Math.round(y.fray) + '%', 268, 'At 100% the ports here fall silent. Clear its nest, answer relief contracts, or read its worlds.') : '') + '</div>'
       + (y.note ? '<p class="note">' + e(y.note) + '</p>' : '') + (trait && y.known >= 2 ? '<p class="trait ' + trait.tone + '"><b>' + e(trait.name) + '.</b> ' + e(trait.blurb) + '</p>' : '')
       + here.map(o => event(s, o)).join('')
-      + (s.fray.next && s.fray.heard && s.fray.next.to === y.id ? '<p class="trait bad"><b>The Fray is coming.</b> It crosses from ' + e(s.systems[s.fray.next.from].name) + ' in ' + days(s.fray.next.at - s.t) + '.</p>' : '')
+      + (s.fray.next?.told && s.fray.next.to === y.id ? '<p class="trait bad"><b>The Fray is coming.</b> It crosses from ' + e(s.systems[s.fray.next.from].name) + ' in ' + days(s.fray.next.at - s.t) + '.</p>' : '')
       + (y.id === s.story.lattice && s.story.act === 4 ? bridge(s, ui) : '')
       + (weaving ? btn('weave:' + ui.view.weave + ':' + y.id, 'Weave a lane from ' + e(s.systems[ui.view.weave].name) + ' &middot; ' + U.fmt(weaving.cost), { cls: 'main wide', why: weaving.why }) : target !== undefined ? send(s, ui, target) : '')
       + jobs.map(j => jobLine(s, j)).join('')

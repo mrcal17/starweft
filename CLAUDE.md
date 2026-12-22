@@ -191,9 +191,8 @@ Story.tick
 ```
 
 `Game.tick` has no catch. The frame loop in `main.js` catches a failure, stops the
-clock, shows a message, and stops the timed save. The saves made when the page is
-hidden or closed do not check for a failure, so a broken state can still be written.
-Tests should see the raw error.
+clock, shows a message, and refuses every save until another run starts, so a broken
+state never replaces a good one. Tests should see the raw error.
 
 Keep the order unless you mean to change it. A different order changes every seeded
 run.
@@ -216,7 +215,8 @@ and `D.TICKS_PER_DAY` turns ticks into days.
 - `Game.signal({cue, toast, tone, at})` is how the simulation speaks to the
   interface. `main.js` listens with `Game.on`. Under Node nobody listens.
 - `Game.validate(s)` lists broken invariants. It never repairs anything and never
-  runs inside a tick. `Store.loadRun` refuses a save that fails it.
+  runs inside a tick. `Store.loadRun` refuses a save that fails it and
+  puts it aside under its own key, so the next save cannot write over it.
 - Every modifier goes through `Paths.mod(s, key)`. Archetype, pressure, conditions,
   Astrolabe nodes and charters are all sources of the same keys. Code that changes
   one of those sources calls `Paths.touch`.

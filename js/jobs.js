@@ -200,8 +200,8 @@ const Jobs = (() => {
     if (j.kind === 'bounty') Paths.stat(s, 'bounties');
     Paths.gain(s, j.strand, (12 + j.hops * 1.5) * (j.pledged ? 1.5 : 1));
     if (j.faction !== 'free') World.rep(s, j.faction, j.rep * k * (j.pledged ? 2 : 1));
-    if (p) p.mood = U.clamp(p.mood + (j.kind === 'relief' ? 9 : 4) + (Paths.mod(s, 'mood') > 0 ? 3 : 0), 0, 100);
-    if (j.kind === 'relief') { const y = s.systems[j.target >> 4]; y.fray = Math.max(0, y.fray - 18); }
+    if (p) p.mood = U.clamp(p.mood + (j.kind === 'relief' ? 9 : 4) * (1 + Paths.mod(s, 'cheer')), 0, 100);
+    if (j.kind === 'relief') Fray.ebb(s, s.systems[j.target >> 4], 18);
     if (j.npc) Npc.bond(s, s.npcs[j.npc], j.pledged ? 12 : 7, 'You kept your word: ' + j.title + '.');
     s.score += Math.round((20 + j.hops * 6) * (j.pledged ? 2 : 1));
     Paths.stitch(s, j.strand, j.good ? D.GOODS[j.good].hue : Paths.INFO[j.strand].hue, 3 + j.hops);

@@ -1,7 +1,7 @@
 /* STARWEFT types. Declarations only: nothing here ships logic, nothing is built.
    Check with:  npx -y -p typescript@5 tsc -p jsconfig.json
    Every js/*.js file is a classic script that declares ONE top-level const module
-   (U, D, Lore, Gen, Eco, ...). Classic scripts share the global lexical scope, so
+   (U, D, Atlas, Gen, Eco, ...). Classic scripts share the global lexical scope, so
    tsc infers each module's API across files with no imports and no emit. */
 
 // ---------------------------------------------------------------- identifiers
@@ -36,11 +36,11 @@ interface Rng { rng: number; }
  *  Paths.mod(state, key) is the only place they are summed. Fractions are
  *  additive (+0.25 = +25%). Keys marked (rule) are switches: 0 = off. */
 interface ModTable {
-  cargo: number; speed: number; fuel: number; spread: number; sell: number; depth: number;
+  cargo: number; speed: number; spread: number; sell: number; depth: number;
   survey: number; dataValue: number; odds: number; surveyXp: number;
   guns: number; shield: number; hull: number; orders: number; salvage: number; escape: number; bounty: number;
-  jobPay: number; jobTime: number; jobSlots: number; rep: number; mood: number;
-  workCost: number; shipCost: number; repair: number; startCredits: number; startInsight: number;
+  jobPay: number; jobTime: number; jobSlots: number; rep: number; mood: number; cheer: number;
+  workCost: number; shipCost: number; repair: number; startCredits: number;
   pirates: number; events: number; volatility: number; fraySpeed: number; frayStart: number; passengers: number;
   slack: number; remotePrices: number; loops: number; autoSurvey: number; patrol: number; smartLoop: number; weaveLanes: number; deepEar: number; // (rule)
   ghostManifest: number; shortageSense: number; livingCargo: number; backhaul: number; breadcrumbs: number; quietWake: number; firstFruits: number; // (rule)
@@ -136,7 +136,7 @@ interface Ctx { sys: number; body: number; ship: number; npc: string | null; sit
 type EventAim = 'port' | `port:${PortKindId}` | 'port:unhappy' | 'port:happy' | 'sys' | 'sys:danger' | 'sys:empty' | 'sys:giant' | 'sys:border' | 'sector' | 'galaxy';
 interface WorldEventDef {
   id: string; name: string; icon: string; tone: Tone; weight: number; target: EventAim; dur: [number, number]; again: number;
-  strand?: Strand; headline: string; body: string; end: string;
+  headline: string; body: string; end: string;
   fx: {
     eq?: Hold;                     // shifts a market's resting fullness: -0.4 = scarcer, dearer
     mood?: number;                 // mood per 10 ticks
@@ -237,7 +237,7 @@ interface Battle {
   foe: FoeId; name: string; npc: string | null; craft: number; faction: FactionId; sys: number; ships: number[]; why: string;
   round: number; me: { shield: number; escape: number; patches: number; hails: number };
   them: { hp: number; max: number; shield: number; guns: number; intent: IntentId; n: number; charged: boolean };
-  log: string[]; over: null | 'won' | 'lost' | 'fled' | 'truce' | 'gone'; job: number; loot: string[];
+  log: string[]; over: null | 'won' | 'lost' | 'fled' | 'truce' | 'gone'; loot: string[];
   /** a nest fight changes the system's fray on victory */
   nest?: boolean;
 }
@@ -256,8 +256,8 @@ type Pending =
 // ------------------------------------------------------------------ run state
 
 type StatKey =
-  | 'profit' | 'sold' | 'loopTrips' | 'jobsKept' | 'jobsBroken' | 'portsTraded' | 'happyPorts' | 'joyPorts' | 'topRep' | 'works' | 'fleetCargo' | 'relieved'
-  | 'surveyed' | 'charted' | 'landings' | 'relics' | 'wonders' | 'sectors' | 'dataSold' | 'fragments' | 'woven' | 'critters'
+  | 'profit' | 'sold' | 'loopTrips' | 'jobsKept' | 'jobsBroken' | 'portsTraded' | 'happyPorts' | 'joyPorts' | 'works' | 'relieved'
+  | 'surveyed' | 'charted' | 'landings' | 'relics' | 'wonders' | 'sectors' | 'fragments' | 'woven'
   | 'battles' | 'bounties' | 'purged' | 'cleansed' | 'weavers' | 'safeSystems' | 'shipsLost';
 
 interface Launch {
@@ -266,7 +266,7 @@ interface Launch {
   conditions: string[]; fray: boolean; tutorial: boolean;
   shipName: string; hue: number;
 }
-interface FrayState { on: boolean; name: string; temper: string; origin: number; wake: number; next: { from: number; to: number; at: number } | null; heard: boolean; peak: number; }
+interface FrayState { on: boolean; name: string; temper: string; origin: number; wake: number; next: { from: number; to: number; at: number; /** the player has heard */ told: boolean } | null; woken: boolean; peak: number; }
 interface StoryState {
   /** 0 = the Wake (tutorial), 1..3 acts, 4 = the Lattice, 5 = afterwards / free play */
   act: number; step: number; actStart: number; knots: string[]; base: Partial<Record<StatKey, number>>;

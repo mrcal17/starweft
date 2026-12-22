@@ -19,8 +19,8 @@ const Scenes = (() => {
     const conds = Object.keys(D.CONDITIONS), one = pick(conds), two = pick(conds.filter(c => c !== one && c !== 'ironThread'));
     return Object.assign({}, Game.DEFAULTS, { mode: 'daily', seed: 'day-' + date, archetype: pick(/** @type {ArchetypeId[]} */ (Object.keys(D.ARCHETYPES))), pressure: 'standard', size: 'small', shape: pick(/** @type {Launch['shape'][]} */ (['spiral', 'ring', 'clusters', 'disc'])), home: 'wild', conditions: [one, two], fray: true, tutorial: false, hue: Math.floor(U.rnd(r) * 360) });
   }
-  /** @param {State | null} run @param {Chronicle} c @param {string} date @param {boolean} old @returns {string} */
-  function title(run, c, date, old) {
+  /** @param {State | null} run @param {Chronicle} c @param {string} date @param {boolean} old @param {boolean} aside @returns {string} */
+  function title(run, c, date, old, aside) {
     const fresh = !run && !c.tutorialDone && !c.runs.length, day = daily(date), best = c.daily[day.seed];
     const item = /** @param {string} act @param {string} name @param {string} line @param {string} [cls] */ (act, name, line, cls = '') => '<button type="button" class="choice ' + cls + '" data-do="' + act + '"><b>' + name + '</b><small>' + line + '</small></button>';
     return frame('title', 'STARWEFT', '<h1><span>STAR</span><span>WEFT</span></h1><p class="tagline">The lanes came apart. People are still at both ends.<br>Trade between them, chart what is past them, stand guard over them.</p><div class="menu">'
@@ -30,7 +30,8 @@ const Scenes = (() => {
       + item('setup:free', 'Free play', 'Your galaxy, your rules, no last page.')
       + item('setup:daily', 'Daily thread', 'One galaxy for everyone today. ' + (best ? 'Your best: ' + U.fmt(best) + '.' : D.TUNE.dailyTicks / D.TICKS_PER_DAY + ' days on the clock.'))
       + '</div><div class="row">' + btn('front:chronicle', 'Chronicle', { cls: 'quiet' }) + btn('front:help', 'How to play', { cls: 'quiet' }) + btn('front:settings', 'Settings', { cls: 'quiet' }) + '</div>'
-      + (old ? '<p class="dim small">A save from the older STARWEFT is still in this browser. This version cannot open it, and has not touched it.</p>' : ''));
+      + (old ? '<p class="dim small">A save from the older STARWEFT is still in this browser. This version cannot open it, and has not touched it.</p>' : '')
+      + (aside ? '<p class="small bad">Your last run would not open. It has been put to one side in this browser, not deleted.</p>' : ''));
   }
 
   // -------------------------------------------------------------------- setup
@@ -49,7 +50,7 @@ const Scenes = (() => {
       + '<h3>Conditions <small>up to three</small></h3><div class="conds">' + Object.keys(D.CONDITIONS).map(id => { const c = D.CONDITIONS[id], on = l.conditions.includes(id); return '<button type="button" class="cond ' + c.tone + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-do="set:cond:' + id + '" data-tip="' + e(c.desc) + '"' + (locked || (!on && l.conditions.length >= 3) ? ' aria-disabled="true" data-why="' + (locked ? 'The day decides these' : 'Three is the limit') + '"' : '') + '><span>' + c.icon + ' ' + e(c.name) + '</span><small>' + e(c.desc) + '</small></button>'; }).join('') + '</div></div>'
       + '<div><div class="preview">' + art('preview:' + Store.code(l), 320, 220) + '</div>'
       + seg('size', 'Galaxy', [['small', '90', '90 systems'], ['medium', '150', '150 systems'], ['large', '240', '240 systems'], ['vast', '360', '360 systems. A long haul']], l.size)
-      + seg('shape', 'Shape', [['spiral', 'Spiral', 'Two arms and a crowded middle'], ['ring', 'Ring', 'No short cuts across'], ['clusters', 'Clusters', 'Islands, joined by a few long lanes'], ['disc', 'Disc', 'Even, everywhere']], l.shape)
+      + seg('shape', 'Shape', [['spiral', 'Spiral', 'Three arms and a crowded middle'], ['ring', 'Ring', 'No short cuts across'], ['clusters', 'Clusters', 'Islands, joined by a few long lanes'], ['disc', 'Disc', 'Even, everywhere']], l.shape)
       + seg('home', 'Home', [['sol', 'Sol', 'Earth, the Belt, and the true neighbourhood around them'], ['wild', 'Wild', 'A made-up home, different every time']], l.home)
       + (l.mode === 'campaign' ? '<label class="check"><input type="checkbox" data-set="tutorial"' + (l.tutorial ? ' checked' : '') + '> Start with the Wake, which teaches the game</label>' : '')
       + (l.mode === 'free' ? '<label class="check"><input type="checkbox" data-set="fray"' + (l.fray ? ' checked' : '') + '> The Fray is out there</label>' : '')
@@ -176,7 +177,7 @@ const Scenes = (() => {
   function ask(a) { return frame('menubox', 'Are you sure?', '<h2>Are you sure?</h2><p>' + e(a.text) + '</p><div class="row">' + btn(a.act, a.yes, { cls: 'danger' }) + btn('noask', 'No', { cls: 'main', key: 'Esc' }) + '</div>'); }
 
   /** Whatever the player must look at now, or nothing.
-   *  @param {State | null} s @param {Ui} ui @param {{ run: State | null, chron: Chronicle, prefs: Prefs, date: string, old: boolean }} o @returns {{ id: string, html: string }} */
+   *  @param {State | null} s @param {Ui} ui @param {{ run: State | null, chron: Chronicle, prefs: Prefs, date: string, old: boolean, aside: boolean }} o @returns {{ id: string, html: string }} */
   function current(s, ui, o) {
     const running = !!s;
     if (ui.ask) return { id: 'ask', html: ask(ui.ask) };
@@ -184,7 +185,7 @@ const Scenes = (() => {
     if (ui.front === 'help') return { id: 'help', html: help(running) };
     if (ui.front === 'chronicle') return { id: 'chronicle', html: chronicle(o.chron) };
     if (ui.front === 'setup') return { id: 'setup', html: setup(ui) };
-    if (!s || ui.front === 'title') return { id: 'title', html: title(o.run, o.chron, o.date, o.old) };
+    if (!s || ui.front === 'title') return { id: 'title', html: title(o.run, o.chron, o.date, o.old, o.aside) };
     if (ui.front === 'menu') return { id: 'menu', html: menu(s) };
     if (ui.front === 'postcard') return { id: 'postcard', html: postcard(s, ui) };
     if (ui.front === 'name') return { id: 'name', html: naming(s, ui) };

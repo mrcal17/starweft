@@ -138,18 +138,18 @@ const Chart = (() => {
   const sides = new Map();
   const spot = { x: 0, y: 0 };
   /** Find room for a label around a point: below, right, left, above. Writes `spot`.
-   *  @param {string} id @param {Run[][]} rows @param {number} x @param {number} y @param {number} r @param {boolean} [must] @param {number} [wide] its reach to the sides, if greater @returns {Tag | null} */
-  function settle(id, rows, x, y, r, must, wide = r) {
+   *  @param {string} id @param {Run[][]} rows @param {number} x @param {number} y @param {number} r @param {boolean} [must] @param {number} [wide] its reach to the sides, if greater @param {boolean} [glass] keep it on screen @returns {Tag | null} */
+  function settle(id, rows, x, y, r, must, wide = r, glass) {
     const t = tag(rows), w = t.w / 2 - 2, h = t.h / 2 - 2, was = sides.get(id) ?? 0;
     for (let i = 0; i < 4; i++) {
       const side = (was + i) % 4, cx = side === 1 ? x + wide + 4 + w : side === 2 ? x - wide - 4 - w : x, cy = side === 0 ? y + r + 2 + h : side === 3 ? y - r - 2 - h : y;
-      if (clash(cx - w, cy - h, cx + w, cy + h)) continue;
+      if (clash(cx - w, cy - h, cx + w, cy + h) || (glass && (cx < w || cx > W - w || cy < h || cy > H - h))) continue;
       claim(cx, cy, w, h); sides.set(id, side);
       spot.x = cx; spot.y = cy;
       return rows.length > 1 && (side === 1 || side === 2) ? tag(rows, side === 1 ? 0 : 1) : t;
     }
     if (!must) return null;
-    spot.x = x; spot.y = y - r - 2 - h; claim(spot.x, spot.y, w, h);
+    spot.x = glass ? U.clamp(x, w, W - w) : x; spot.y = y - r - 2 - h; claim(spot.x, spot.y, w, h);
     return t;
   }
 
@@ -225,35 +225,51 @@ const Chart = (() => {
 
   // =================================================================== galaxy
   let OX = 0, OY = 0;
-  const plate = { c: /** @type {HTMLCanvasElement | null} */ (null), key: '', ox: 0, oy: 0, labels: /** @type {Array<{ t: Tag, x: number, y: number, a: number }>} */ ([]), boxes: /** @type {number[]} */ ([]), sys: /** @type {Sys[]} */ ([]) };
-  const cloth = { c: /** @type {HTMLCanvasElement | null} */ (null), key: 0 }, plot = { c: /** @type {HTMLCanvasElement | null} */ (null), key: '' };
+  /** @typedef {{ id: string, t: Tag, x: number, y: number, dx: number, dy: number, a: number }} Label tied to a point on the plate, and how far from it */
+  /** The still part of the map as last drawn: at zoom `k`, `pad` pixels past the screen each way, `res` dots to a pixel.
+   *  @typedef {{ c: HTMLCanvasElement | null, key: string, sig: number, k: number, ox: number, oy: number, pad: number, res: number, labels: Label[], boxes: number[], sys: Sys[] }} Plate */
+  const blank = () => /** @type {Plate} */ ({ c: null, key: '', sig: 0, k: 1, ox: 0, oy: 0, pad: 0, res: 1, labels: [], boxes: [], sys: [] });
+  /** While the zoom moves the plate is stretched, not redrawn; its replacement dissolves in over the old one, `ghost`. */
+  let plate = blank(), ghost = blank();
+  const REST = 150, SWAP = 160, lens = { k: 0, moved: -1e9, out: false, swap: -1e9 };
+  const cloth = { c: /** @type {HTMLCanvasElement | null} */ (null), key: 0, x: 0, y: 0, size: 1 }, plot = { c: /** @type {HTMLCanvasElement | null} */ (null), key: '' };
 
   /** Radius of a star on the galaxy map. @param {Sys} y @returns {number} */
   function starR(y) { return y.known < 2 ? 2.6 : max(1.8, (1.2 + 0.42 * min(cam.k, 14)) * Math.pow(D.STARS[y.star].size, 0.58) * (y.wonder ? 1.15 : 1)); }
   /** @param {G} c @param {StarId} id @param {number} x @param {number} y @param {number} r @returns {void} */
   function sun(c, id, x, y, r) {
     if (r * dpr < 7 && id !== 'HOLE' && id !== 'PROTO') { Art.star(c, id, x, y, r, 0, true); return; }
-    // Larger stars come from a drawn-once stamp; Art refines its textures over time, so redraw it a few times early on.
-    const q = Math.pow(1.3, round(Math.log(r) / Math.log(1.3))), t = stamp('sun' + id + q.toFixed(1) + (now > 6000 ? '' : floor(now / 900)), q * 13, q * 13, p => Art.star(p, id, 0, 0, q, 0, true));
+    // Larger stars come from a drawn-once stamp. Art sharpens the biggest over its first few frames, so those are watched for a while.
+    const q = Math.pow(1.3, round(Math.log(r) / Math.log(1.3))), key = 'sun' + id + q.toFixed(1), raw = q * dpr >= 20 && !stamps.has(key), t = stamp(key, q * 13, q * 13, p => Art.star(p, id, 0, 0, q, 0, true));
+    if (raw) young.push({ t, id, q, n: 0 });
     const w = t.w * r / q; c.drawImage(t.c, x - w / 2, y - w / 2, w, w);
+  }
+  /** @type {Array<{ t: Tag, id: StarId, q: number, n: number }>} */ const young = [];
+  /** Repaint new star stamps until they are as sharp as they get, then have the map use them. @returns {void} */
+  function ripen() {
+    if (!young.length) return;
+    for (const o of young) { const p = pen(o.t.c); p.clearRect(-o.t.w, -o.t.h, o.t.w * 2, o.t.h * 2); Art.star(p, o.id, 0, 0, o.q, 0, true); o.n++; }
+    if (young.every(o => o.n > 30)) { young.length = 0; plate.sig = NaN; }
   }
   /** The nebula wash for every sector anyone has seen, in map space. @param {State} s @returns {HTMLCanvasElement} */
   function wash(s) {
     if (cloth.c && cloth.key === ix.seen) return cloth.c;
-    const N = 1024, c = cloth.c || (cloth.c = sheet(N, N)), p = pen(c), k = N / box.size;
-    cloth.key = ix.seen;
-    p.clearRect(0, 0, N, N); p.globalCompositeOperation = 'lighter';
+    const N = 1024, c = cloth.c || (cloth.c = sheet(N, N)), p = pen(c), puffs = /** @type {Array<{ z: Sector, x: number, y: number, r: number, a: number }>} */ ([]);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const z of s.sectors) {
-      let n = 0, seen = 0, x = 0, y = 0;
+      let n = 0, seen = 0, x = 0, y = 0, r = 12;
       for (const i of z.systems) { const o = s.systems[i]; if (!o.known) continue; n++; x += o.x; y += o.y; if (o.known > 1) seen++; }
       if (!n) continue;
       x /= n; y /= n;
-      let far = 12;
-      for (const i of z.systems) if (s.systems[i].known) far = max(far, hypot(s.systems[i].x - x, s.systems[i].y - y));
-      const r = (far + 26) * k, art = Art.nebula(z.id * 7919 + s.systems[z.systems[0]].seed, z.hue, 256);
-      p.globalAlpha = min(1, 0.34 + 0.6 * seen / z.systems.length);
-      p.drawImage(art, (x - box.x) * k - r, (y - box.y) * k - r, r * 2, r * 2);
+      for (const i of z.systems) if (s.systems[i].known) r = max(r, hypot(s.systems[i].x - x, s.systems[i].y - y));
+      r += 26; puffs.push({ z, x, y, r, a: min(1, 0.34 + 0.6 * seen / z.systems.length) });
+      x0 = min(x0, x - r); y0 = min(y0, y - r); x1 = max(x1, x + r); y1 = max(y1, y + r);
     }
+    // The cloth is cut to the clouds, not the galaxy: each fades to nothing by its own rim, so no edge ever shows.
+    cloth.key = ix.seen; cloth.size = max(1, x1 - x0, y1 - y0) * 1.01; cloth.x = (x0 + x1 - cloth.size) / 2; cloth.y = (y0 + y1 - cloth.size) / 2;
+    const k = N / cloth.size;
+    p.clearRect(0, 0, N, N); p.globalCompositeOperation = 'lighter';
+    for (const o of puffs) { p.globalAlpha = o.a; p.drawImage(Art.nebula(o.z.id * 7919 + s.systems[o.z.systems[0]].seed, o.z.hue, 256), (o.x - cloth.x - o.r) * k, (o.y - cloth.y - o.r) * k, o.r * 2 * k, o.r * 2 * k); }
     p.globalAlpha = 1; p.globalCompositeOperation = 'source-over';
     return c;
   }
@@ -271,22 +287,22 @@ const Chart = (() => {
   /** A layer as soft colour over the map: faction ground is divided cleanly,
    *  everything else blends. @param {State} s @param {View} v @returns {HTMLCanvasElement} */
   function field(s, v) {
-    const key = ix.sig + v.layer + v.good + s.systems.length;
+    const key = v.layer + (v.layer === 'owner' ? ix.seen + s.systems.reduce((h, y) => Math.imul(h ^ D.FACTION_IDS.indexOf(y.owner), 16777619), 7) : ix.sig + '' + v.good);
     if (plot.c && plot.key === key) return plot.c;
     plot.key = key;
     const N = 420, k = N / box.size, reach = D.TUNE.spacing * 0.95, R = ceil(reach * k), c = plot.c || (plot.c = sheet(N, N)), p = pen(c), im = p.createImageData(N, N), own = v.layer === 'owner';
-    const near = new Float32Array(N * N).fill(1e9), next = new Float32Array(N * N).fill(1e9), who = new Int16Array(N * N).fill(-1), sum = new Float32Array(own ? 0 : N * N * 5);
+    const near = new Float32Array(N * N).fill(1e9), next = new Float32Array(N * N).fill(1e9), who = new Int8Array(N * N), rival = new Int8Array(N * N), sum = new Float32Array(own ? 0 : N * N * 5);
     for (const y of s.systems) {
       if (!y.known) continue;
       let col = [0, 0, 0], a = 0;
-      if (v.layer === 'danger') { const d = World.danger(s, y.id); col = [228, 92, 112]; a = smooth(0.06, 0.75, d) * 0.62; }
-      else if (v.layer === 'fray') { col = [156, 122, 236]; a = y.fray > 0 ? 0.16 + y.fray / 100 * 0.5 : 0; }
+      if (v.layer === 'danger') { const d = World.danger(s, y.id); col = [228, 92, 112]; a = smooth(0.06, 0.8, d) * 0.5; }
+      else if (v.layer === 'fray') { col = [156, 122, 236]; a = y.fray > 0 ? 0.12 + y.fray / 100 * 0.34 : 0; }
       else if (v.layer === 'price') { const q = v.good ? pricesAt(y, v.good, s.t) : []; if (!q.length) continue; const e = q.reduce((m, o) => abs(o.k - 1) > abs(m.k - 1) ? o : m); col = rgb(dear(e.k)); a = 0.14 + min(1, abs(e.k - 1) * 1.3) * 0.34 * (1 - e.old * 0.6); }
       const x0 = (y.x - box.x) * k, y0 = (y.y - box.y) * k, id = D.FACTION_IDS.indexOf(y.owner);
       for (let j = max(0, floor(y0 - R)); j <= min(N - 1, y0 + R); j++) for (let i = max(0, floor(x0 - R)); i <= min(N - 1, x0 + R); i++) {
         const d = hypot(i - x0, j - y0) / R, o = j * N + i;
         if (d >= 1) continue;
-        if (own) { if (d < near[o]) { if (who[o] !== id) next[o] = near[o]; near[o] = d; who[o] = id; } else if (who[o] !== id && d < next[o]) next[o] = d; continue; }
+        if (own) { if (d < near[o]) { if (who[o] !== id) { next[o] = near[o]; rival[o] = who[o]; } near[o] = d; who[o] = id; } else if (who[o] !== id && d < next[o]) { next[o] = d; rival[o] = id; } continue; }
         const w = (1 - d * d) ** 2;
         sum[o * 5] += col[0] * w; sum[o * 5 + 1] += col[1] * w; sum[o * 5 + 2] += col[2] * w; sum[o * 5 + 3] += w; sum[o * 5 + 4] = max(sum[o * 5 + 4], a * w);
       }
@@ -294,9 +310,11 @@ const Chart = (() => {
     const hues = D.FACTION_IDS.map(f => rgb(hslHex(D.FACTIONS[f].hue, 58, 58)));
     for (let o = 0; o < N * N; o++) {
       if (own) {
-        if (who[o] < 1) continue; // nobody's ground stays dark
-        const c3 = hues[who[o]], edge = 1 - smooth(0, 0.16, next[o] - near[o]);
-        im.data[o * 4] = c3[0]; im.data[o * 4 + 1] = c3[1]; im.data[o * 4 + 2] = c3[2]; im.data[o * 4 + 3] = 255 * (0.17 + edge * 0.3) * smooth(1, 0.72, near[o]);
+        // Nobody's ground stays dark. Within a pixel or so of a border, both sides show: that keeps it smooth.
+        const gap = next[o] - near[o], mine = min(1, 0.5 + gap * R * 0.28), a = who[o] > 0 ? mine : 0, b = rival[o] > 0 && next[o] < 1 ? 1 - mine : 0;
+        if (a + b <= 0) continue;
+        for (let i = 0; i < 3; i++) im.data[o * 4 + i] = (hues[who[o]][i] * a + hues[rival[o]][i] * b) / (a + b);
+        im.data[o * 4 + 3] = 255 * (a + b) * (0.16 + 0.26 * (1 - smooth(0, 0.18, gap))) * smooth(1, 0.7, near[o]);
       } else if (sum[o * 5 + 3] > 0) {
         for (let i = 0; i < 3; i++) im.data[o * 4 + i] = sum[o * 5 + i] / sum[o * 5 + 3];
         im.data[o * 4 + 3] = 255 * sum[o * 5 + 4];
@@ -313,22 +331,23 @@ const Chart = (() => {
   function money(n) { return n >= 100 ? String(round(n)) : n.toFixed(n < 10 ? 1 : 0); }
 
   /** The still part of the galaxy map, on its own canvas: washes, threads, stars,
-   *  marks, and where every name goes. @param {State} s @param {View} v @returns {void} */
-  function bake(s, v) {
-    const c = plate.c || (plate.c = sheet((W + PAD * 2) * dpr, (H + PAD * 2) * dpr)), p = pen(c), k = cam.k;
-    plate.ox = OX; plate.oy = OY; plate.sys.length = 0; plate.labels.length = 0; claimed = plate.boxes; claimed.length = 0;
-    p.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr);
-    p.clearRect(-PAD, -PAD, W + PAD * 2, H + PAD * 2);
-    p.imageSmoothingQuality = 'high';
-    const bx = OX + box.x * k, by = OY + box.y * k, bs = box.size * k;
-    p.globalAlpha = v.layer === 'none' ? 0.72 : 0.3; p.drawImage(wash(s), bx, by, bs, bs); p.globalAlpha = 1;
+   *  marks, and where every name goes. A wide one, for zooming out, covers more
+   *  ground with the same number of dots. @param {State} s @param {View} v @param {boolean} wide @returns {void} */
+  function bake(s, v, wide) {
+    const k = cam.k, P = wide ? round(max(W, H) * 0.4) : PAD, res = wide ? dpr * (W + PAD * 2) / (W + P * 2) : dpr, w = ceil((W + P * 2) * res), h = ceil((H + P * 2) * res), c = plate.c || (plate.c = sheet(w, h)), p = pen(c);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    plate.k = k; plate.pad = P; plate.res = res; plate.sig = ix.sig; plate.ox = OX; plate.oy = OY; plate.sys.length = 0; plate.labels.length = 0; claimed = plate.boxes; claimed.length = 0;
+    p.setTransform(res, 0, 0, res, P * res, P * res);
+    p.clearRect(-P - 1, -P - 1, W + P * 2 + 2, H + P * 2 + 2);
+    const bx = OX + box.x * k, by = OY + box.y * k, bs = box.size * k, cl = wash(s);
+    p.imageSmoothingQuality = 'low'; p.globalAlpha = v.layer === 'none' ? 0.72 : 0.3; p.drawImage(cl, OX + cloth.x * k, OY + cloth.y * k, cloth.size * k, cloth.size * k); p.globalAlpha = 1; p.imageSmoothingQuality = 'high';
     if (v.layer !== 'none') p.drawImage(field(s, v), bx, by, bs, bs);
 
     // Lanes, sorted by how much traffic they carry.
     const paths = Array.from({ length: 6 }, () => new Path2D());
     for (const t of ix.threads) {
       const x0 = OX + t.a.x * k, y0 = OY + t.a.y * k, x1 = OX + t.b.x * k, y1 = OY + t.b.y * k;
-      if (max(x0, x1) < -PAD || min(x0, x1) > W + PAD || max(y0, y1) < -PAD || min(y0, y1) > H + PAD) continue;
+      if (max(x0, x1) < -P || min(x0, x1) > W + P || max(y0, y1) < -P || min(y0, y1) > H + P) continue;
       const q = paths[t.l.woven ? 5 : t.dim ? 0 : 1 + heat(t.l)];
       q.moveTo(x0, y0); q.quadraticCurveTo(OX + t.qx * k, OY + t.qy * k, x1, y1);
     }
@@ -344,11 +363,10 @@ const Chart = (() => {
     p.setLineDash([3, 5]); p.strokeStyle = fade(AMBER, 0.6); p.lineWidth = 0.9; p.stroke(paths[5]); p.setLineDash([]);
 
     const far = smooth(5.8, 3.4, k), floorRank = k < 2.3 ? 70 : k < 3.7 ? 60 : k < 4.4 ? 20 : 0;
-    if (far > 0.02 || v.layer === 'owner') regions(s, v, far);
     /** @type {Array<{ y: Sys, x: number, sy: number, r: number, rank: number }>} */ const named = [];
     for (const y of s.systems) {
       const x = OX + y.x * k, sy = OY + y.y * k;
-      if (!y.known || x < -PAD || sy < -PAD || x > W + PAD || sy > H + PAD) continue;
+      if (!y.known || x < -P || sy < -P || x > W + P || sy > H + P) continue;
       plate.sys.push(y);
       const r = starR(y), full = y.known > 1, live = settled(y), finale = s.story.act >= 4 && y.id === s.story.lattice;
       if (y.fray > 0) { glow(p, '#7d5fd0', x, sy, 9 + r * 2 + y.fray * 0.1 * min(k, 8), 0.2 + y.fray / 230); }
@@ -371,7 +389,7 @@ const Chart = (() => {
       if (job === 2 || (job && k > 3.6)) row.push([glyph(job === 2 ? '\u2691' : '\u2690'), job === 2 ? AMBER : 'rgba(232,176,74,0.55)', job === 2 ? 15 : 12]);
       for (const e of evs) { const d = World.eventDef(e.def); if (d && k > 1.7) row.push([(row.length ? ' ' : '') + glyph(d.icon), TONES[d.tone], 15]); }
       if (v.layer === 'danger') { const n = ceil((World.danger(s, y.id) - 0.12) / 0.2); if (n > 0) row.push([(row.length ? ' ' : '') + '!'.repeat(min(3, n)), ROSE, 13, 700]); }
-      if (row.length) { const t = tag([row]), ty = sy - r - (y.known === 3 || y.id === s.home ? 7 : 3) - t.h / 2 + 2; plate.labels.push({ t, x, y: ty, a: 1 }); claim(x, ty, t.w / 2 - 3, t.h / 2 - 3); }
+      if (row.length) { const t = tag([row]), ty = sy - r - (y.known === 3 || y.id === s.home ? 7 : 3) - t.h / 2 + 2; plate.labels.push({ id: 'j' + y.id, t, x, y: sy, dx: 0, dy: ty - sy, a: 1 }); claim(x, ty, t.w / 2 - 3, t.h / 2 - 3); }
       claim(x, sy, r + 2);
       const big = live ? max(...y.bodies.map(b => b.port ? b.port.pop + (b.port.kind === 'capital' ? 20 : 0) : 0)) : 0;
       const rank = finale ? 99 : y.id === s.home ? 98 : y.id === v.sys ? 97 : job === 2 ? 90 : v.layer === 'price' && live ? 80 + big / 10 : y.wonder && full ? 78 : evs.length ? 64 : v.layer === 'fray' && y.fray > 0 ? 62 : big >= 20 ? 66 : live ? 40 + big : full ? 24 : 8;
@@ -380,21 +398,25 @@ const Chart = (() => {
 
     // Names: the places that matter first, the rest where there is room.
     named.sort((a, b) => b.rank - a.rank);
+    const mark = claimed.length;
+    let sectors = far > 0.02 || v.layer === 'owner';
     for (const n of named) {
+      if (sectors && n.rank < 90) { sectors = false; regions(s, v, far, mark); }
       if (n.rank < floorRank) break;
       const y = n.y, isHome = y.id === s.home, strong = n.rank > 60, size = k < 3 ? 12 : strong || k > 9 ? 13.5 : 12.5;
-      /** @type {Run[][]} */ const rows = [[[(isHome ? glyph('\u2302') + ' ' : '') + y.name, isHome ? AMBER : y.known < 2 ? '#8f94a3' : y.wonder ? '#d9ccff' : strong ? TEXT : '#cfc9ba', size, strong ? 600 : 500]]];
+      /** @type {Run[][]} */ const rows = [[[(isHome ? glyph('\u2302') + ' ' : '') + y.name, isHome ? AMBER : y.known < 2 ? v.layer === 'none' ? '#8f94a3' : '#b9bccb' : y.wonder ? '#d9ccff' : strong ? TEXT : '#cfc9ba', size, strong ? 600 : 500]]];
       if (v.layer === 'price' && v.good) {
         const q = pricesAt(y, v.good, s.t);
         if (q.length) rows.push(q.slice(0, 1).concat(q.length > 1 ? q.slice(-1) : []).map((o, i) => /** @type {Run} */ ([(i ? '  ' : '') + money(o.v), dear(o.k), 14, 700])));
       } else if (v.layer === 'fray' && y.fray > 0) rows.push([[round(y.fray) + '%', VIOLET, 13, 700]]);
       else if (k > 6.4 && settled(y)) rows.push(y.bodies.filter(b => b.port).map((b, i) => /** @type {Run} */ ([(i ? ' ' : '') + glyph(D.PORTS[/** @type {Port} */ (b.port).kind].icon), b.port?.silent ? '#6d6484' : hslHex(D.FACTIONS[y.owner].hue, 48, 72), 13])));
       const t = settle('y' + y.id, rows, n.x, n.sy, n.r) || (rows.length > 1 ? settle('y' + y.id, v.layer === 'none' ? rows.slice(0, 1) : rows.slice(1), n.x, n.sy, n.r) : null);
-      if (t) plate.labels.push({ t, x: spot.x, y: spot.y, a: y.known < 2 ? 0.8 : 1 });
+      if (t) plate.labels.push({ id: 'y' + y.id, t, x: n.x, y: n.sy, dx: spot.x - n.x, dy: spot.y - n.sy, a: y.known < 2 ? 0.8 : 1 });
     }
   }
-  /** Sector names, or in the owner layer the powers themselves. @param {State} s @param {View} v @param {number} far @returns {void} */
-  function regions(s, v, far) {
+  /** Sector names, or in the owner layer the powers themselves. They may lie over stars, never over names.
+   *  @param {State} s @param {View} v @param {number} far @param {number} mark where names begin in `claimed` @returns {void} */
+  function regions(s, v, far, mark) {
     /** @type {Map<string, { x: number, y: number, n: number, hue: number }>} */ const at = new Map();
     for (const y of s.systems) {
       if (!y.known || (v.layer === 'owner' && y.owner === 'free')) continue;
@@ -407,8 +429,8 @@ const Chart = (() => {
       const x = OX + o.x / o.n * cam.k, y = OY + o.y / o.n * cam.k, storm = s.events.find(e => World.eventDef(e.def)?.target === 'sector' && s.sectors[e.sector].name === name);
       const t = tag([[[name.toUpperCase() + (storm ? '  ' + glyph(World.eventDef(storm.def).icon) : ''), hslHex(o.hue, v.layer === 'owner' ? 60 : 34, 74), max(12, size), 400]]], 0.5, size * 0.2);
       for (const dy of [0, -26, 26, -52, 52]) {
-        if (clash(x - t.w / 2, y + dy - t.h / 2, x + t.w / 2, y + dy + t.h / 2)) continue;
-        claim(x, y + dy, t.w / 2, t.h / 2); plate.labels.push({ t, x, y: y + dy, a: v.layer === 'owner' ? 0.95 : 0.52 * far * (loud ? 1.5 : 1) });
+        if (clash(x - t.w / 2, y + dy - t.h / 2, x + t.w / 2, y + dy + t.h / 2, mark)) continue;
+        claim(x, y + dy, t.w / 2 - 4, t.h / 2 - 6); plate.labels.push({ id: 'z' + name, t, x, y, dx: 0, dy, a: v.layer === 'owner' ? 0.95 : 0.52 * far * (loud ? 1.5 : 1) });
         break;
       }
     }
@@ -494,7 +516,7 @@ const Chart = (() => {
   /** Where it is going next. @param {State} s @returns {void} */
   function omen(s) {
     const n = s.fray.next;
-    if (!n || !s.fray.heard) return;
+    if (!n || !n.told) return;
     const a = s.systems[n.from], b = s.systems[n.to], k = cam.k, reach = b.known ? 1 : 0.5;
     if (!a.known) return;
     g.strokeStyle = '#d3bfff'; g.lineWidth = 1.8; g.lineJoin = 'miter';
@@ -583,7 +605,7 @@ const Chart = (() => {
     called.sort((a, b) => (b.x.id === v.ship ? 1 : 0) - (a.x.id === v.ship ? 1 : 0) || a.x.id - b.x.id);
     const from = claimed.length;
     for (const c of called) {
-      const me = c.x.id === v.ship, t = settle('s' + c.x.id, [[[c.x.name, me ? AMBER : '#f0dcb4', 13, me ? 650 : 550]]], c.px, c.py, c.r, me || s.ships.length < 2);
+      const me = c.x.id === v.ship, t = settle('s' + c.x.id, [[[c.x.name, me ? AMBER : '#f0dcb4', 13, me ? 650 : 550]]], c.px, c.py, c.r, me || s.ships.length < 2, c.r, true);
       if (t) put(g, t, spot.x, spot.y);
     }
     called.length = 0;
@@ -615,7 +637,7 @@ const Chart = (() => {
       g.strokeStyle = hue; g.beginPath(); g.arc(x, y, r, a, a + span * U.clamp(s.story.pieces[k] / D.BRIDGE.need, 0, 1)); g.stroke();
     });
     g.strokeStyle = fade('#e6d3a4', 0.5); g.lineWidth = 0.9; g.beginPath();
-    for (let i = 0; i < 6; i++) g.ellipse(x, y, r * 0.93, r * 0.36, i * PI / 6 + T / 40000, 0, TAU), g.closePath();
+    for (let i = 0; i < 6; i++) { const a = i * PI / 6 + T / 40000; g.moveTo(x + cos(a) * r * 0.93, y + sin(a) * r * 0.93); g.ellipse(x, y, r * 0.93, r * 0.36, a, 0, TAU); }
     g.stroke();
   }
 
@@ -636,19 +658,47 @@ const Chart = (() => {
     ring(x, y, r + 3, fade(AMBER, 0.75), 1.5);
   }
 
+  /** Lay a plate where the camera is now, stretched if the zoom has moved on. @param {G} p @param {Plate} q @param {number} a @returns {void} */
+  function spread(p, q, a) {
+    const c = /** @type {HTMLCanvasElement} */ (q.c), r = cam.k / q.k;
+    p.globalAlpha = a; p.imageSmoothingQuality = r === 1 ? 'medium' : 'low';
+    p.drawImage(c, OX - (q.ox + q.pad) * r, OY - (q.oy + q.pad) * r, c.width / q.res * r, c.height / q.res * r);
+    p.globalAlpha = 1; p.imageSmoothingQuality = 'medium';
+  }
+  const blend = { c: /** @type {HTMLCanvasElement | null} */ (null) };
+  /** The new plate part-way in over the old. Mixed off to one side, so what does not change does not flicker. @param {number} mix @returns {void} */
+  function dissolve(mix) {
+    const c = blend.c || (blend.c = sheet(cv.width, cv.height)), p = pen(c);
+    p.setTransform(dpr, 0, 0, dpr, 0, 0); p.globalCompositeOperation = 'source-over'; p.clearRect(0, 0, W + 1, H + 1);
+    p.globalCompositeOperation = 'lighter'; spread(p, ghost, 1 - mix); spread(p, plate, mix);
+    g.drawImage(c, 0, 0, c.width / dpr, c.height / dpr);
+  }
+  /** Whether a plate still reaches every corner. @param {Plate} q @returns {boolean} */
+  function covers(q) { const r = cam.k / q.k, x = OX - (q.ox + q.pad) * r, y = OY - (q.oy + q.pad) * r; return !!q.c && x <= 0 && y <= 0 && x + (W + q.pad * 2) * r >= W && y + (H + q.pad * 2) * r >= H; }
+  /** Redraw the still part of the map if it needs it. During a zoom that is only when it has been stretched
+   *  too far; once the zoom has rested, it is drawn again to fit. @param {State} s @param {View} v @returns {void} */
+  function renew(s, v) {
+    const k = cam.k, key = v.layer + v.good + '|' + v.sys + '|' + loud + s.story.act, whole = covers(plate) && plate.key === key;
+    if (k !== lens.k) { lens.out = k < lens.k; lens.k = k; lens.moved = now; }
+    const moving = !still && now - lens.moved < REST, r = k / plate.k, wide = plate.pad > PAD;
+    if (whole && moving && (now - lens.swap < SWAP || (lens.out ? r > (wide ? 0.7 : 0.985) : plate.res / dpr / r > 0.66))) return;
+    if (whole && !moving && r === 1 && !wide && plate.sig === ix.sig) return;
+    if (plate.key && !still && (r !== 1 || wide)) { const old = ghost; ghost = plate; plate = old; lens.swap = now; }
+    plate.key = key; bake(s, v, moving && lens.out);
+  }
+
   /** @param {State} s @param {View} v @returns {void} */
   function galaxy(s, v) {
     const k = cam.k;
     OX = round((free.x - cam.x * k) * dpr) / dpr; OY = round((free.y - cam.y * k) * dpr) / dpr;
     index(s);
-    const key = k.toFixed(3) + '|' + ix.sig + '|' + v.layer + v.good + '|' + v.sys + '|' + loud + s.story.act + (now < 6000 ? floor(now / 900) : '');
-    if (!plate.c || plate.key !== key || abs(OX - plate.ox) > PAD || abs(OY - plate.oy) > PAD) { plate.key = key; bake(s, v); }
+    ripen(); renew(s, v);
     for (let i = 0; i < 280; i++) { // dust, at three depths
       const z = 0.4 + (i % 3) * 0.55, x = ((h01(i, 1) * 1.1 * W - cam.x * z) % (W + 8) + W + 8) % (W + 8) - 4, y = ((h01(i, 2) * 1.1 * H - cam.y * z) % (H + 8) + H + 8) % (H + 8) - 4;
       g.fillStyle = i % 7 ? 'rgba(196,204,224,0.36)' : 'rgba(244,228,200,0.72)'; const q = 0.7 + h01(i, 3) ** 2; g.fillRect(x, y, q, q);
     }
-    const dx = OX - plate.ox, dy = OY - plate.oy;
-    g.drawImage(/** @type {HTMLCanvasElement} */ (plate.c), dx - PAD, dy - PAD, W + PAD * 2, H + PAD * 2);
+    const r = k / plate.k, mix = still || !covers(ghost) ? 1 : smooth(0, SWAP, now - lens.swap);
+    if (mix < 1) dissolve(mix); else spread(g, plate, 1);
     if (k > 2) { // cargo, as motes of light on the busier threads
       g.fillStyle = fade('#ffe6b0', 0.7); g.beginPath();
       for (const t of ix.threads) {
@@ -690,12 +740,21 @@ const Chart = (() => {
     for (const p of pings) { const y = s.systems[p.sys]; if (y?.known) ringOut(p.sys, OX + y.x * k, OY + y.y * k, starR(y)); }
     // Names last. A ship's name is worth more than a star's.
     claimed = [];
-    for (let i = 0; i < plate.boxes.length; i += 4) claimed.push(plate.boxes[i] + dx, plate.boxes[i + 1] + dy, plate.boxes[i + 2] + dx, plate.boxes[i + 3] + dy);
-    const n = shipNames(s, v);
+    for (let i = 0; i < plate.boxes.length; i += 4) { const o = plate.boxes, x = OX + ((o[i] + o[i + 2]) / 2 - plate.ox) * r, y = OY + ((o[i + 1] + o[i + 3]) / 2 - plate.oy) * r, w = (o[i + 2] - o[i]) / 2, h2 = (o[i + 3] - o[i + 1]) / 2; claimed.push(x - w, y - h2, x + w, y + h2); }
+    const n = shipNames(s, v), was = new Map(mix < 1 ? ghost.labels.map(l => [l.id, l]) : []), q = k / ghost.k;
+    /** @param {Label} l @param {number} x @param {number} y @param {number} a */
+    const name = (l, x, y, a) => {
+      const w = l.t.w / 2 - 3, h2 = l.t.h / 2 - 3;
+      if (x + w < 0 || y + h2 < 0 || x - w > W || y - h2 > H || clash(x - w, y - h2, x + w, y + h2, n)) return;
+      if (r < 0.98) claim(x, y, w, h2); // zooming out crowds them: the first come stay
+      put(g, l.t, x, y, a);
+    };
     for (const l of plate.labels) {
-      const x = l.x + dx, y = l.y + dy, w = l.t.w / 2 - 3, q = l.t.h / 2 - 3;
-      if (x + w > 0 && y + q > 0 && x - w < W && y - q < H && !clash(x - w, y - q, x + w, y + q, n)) put(g, l.t, x, y, l.a);
+      const x = OX + (l.x - plate.ox) * r + l.dx, y = OY + (l.y - plate.oy) * r + l.dy, o = was.get(l.id);
+      if (o && o.t === l.t) { const u = 1 - mix; name(l, x + (OX + (o.x - ghost.ox) * q + o.dx - x) * u, y + (OY + (o.y - ghost.oy) * q + o.dy - y) * u, U.lerp(o.a, l.a, mix)); was.delete(l.id); } // the same name glides
+      else name(l, x, y, l.a * mix);
     }
+    for (const o of was.values()) name(o, OX + (o.x - ghost.ox) * q + o.dx, OY + (o.y - ghost.oy) * q + o.dy, o.a * (1 - mix));
   }
 
   // ============================================================ inside a system
@@ -737,7 +796,7 @@ const Chart = (() => {
   /** What the sky looks like from here: this sun's colour in the dust, and stars
    *  arranged in a way no other system has them. @param {State} s @param {Sys} y @returns {HTMLCanvasElement} */
   function sky(s, y) {
-    const key = y.id + y.star + W + 'x' + H + (now < 6000 ? floor(now / 1500) : ''), old = skies.get(key);
+    const key = y.id + y.star + W + 'x' + H, old = skies.get(key);
     if (old) return old;
     if (skies.size > 3) skies.delete(/** @type {string} */ (skies.keys().next().value));
     const w = W + 160, h = H + 160, c = sheet(w * dpr, h * dpr), p = pen(c), tint = D.STARS[y.star].tint, r = U.stream(y.seed ^ 0x5f3a), big = max(w, h), hue = hueOf(tint), zone = s.sectors[y.sector].hue;
@@ -778,18 +837,20 @@ const Chart = (() => {
   /** Loose violet thread working in from the hem. @param {Sys} y @param {number} X @param {number} Y @param {number} A @param {number} B @param {number} bite how far in it can reach @returns {void} */
   function creep(y, X, Y, A, B, bite) {
     if (y.fray < 3) return;
-    const f = y.fray / 100, n = round(16 + f * 74);
-    const t = stamp('hem', 200, 200, p => { const q = p.createRadialGradient(0, 0, 38, 0, 0, 100); q.addColorStop(0, 'rgba(74,52,140,0)'); q.addColorStop(0.75, 'rgba(74,52,140,0.35)'); q.addColorStop(1, 'rgba(52,34,104,0.62)'); p.fillStyle = q; p.fillRect(-100, -100, 200, 200); });
-    g.globalAlpha = 0.25 + f * 0.75; g.drawImage(t.c, -W * 0.08, -H * 0.08, W * 1.16, H * 1.16); g.globalAlpha = 1;
-    g.beginPath();
+    const f = y.fray / 100, n = round(18 + f * 64), root = new Path2D(), tip = new Path2D();
+    const t = stamp('hem', 200, 200, p => { const q = p.createRadialGradient(0, 0, 44, 0, 0, 100); q.addColorStop(0, 'rgba(64,46,124,0)'); q.addColorStop(0.55, 'rgba(64,46,124,0.16)'); q.addColorStop(1, 'rgba(40,26,84,0.6)'); p.fillStyle = q; p.fillRect(-100, -100, 200, 200); });
+    g.globalAlpha = 0.2 + f * 0.7; g.drawImage(t.c, -W * 0.1, -H * 0.1, W * 1.2, H * 1.2); g.globalAlpha = 1;
     for (let i = 0; i < n; i++) {
-      const a = i / n * TAU + h01(i, y.id) * 0.3, len = (0.12 + h01(y.id, i) * 0.88) * (0.1 + f * 0.9) * bite, curl = (h01(i, 3) - 0.5) * 1.5;
-      for (let j = 0; j <= 9; j++) {
-        const u = j / 9, r = 1.12 - u * len, b = a + curl * u * u * len + sin(u * 9 + i * 1.7 - T / 1300) * 0.016 * (1 + u * 2);
-        if (j) g.lineTo(X + cos(b) * A * r, Y + sin(b) * B * r); else g.moveTo(X + cos(b) * A * r, Y + sin(b) * B * r);
+      const a = i / n * TAU + h01(i, y.id) * 0.3, len = (0.12 + h01(y.id, i) ** 1.6 * 0.88) * (0.12 + f * 0.88) * bite, curl = (h01(i, 3) - 0.5) * 3.4;
+      let ox = 0, oy = 0;
+      for (let j = 0; j <= 10; j++) { // rooted past the edge, thinning and curling as it comes in
+        const u = j / 10, r = 1.2 - u * (len + 0.14), o = a + curl * u ** 3 * len + sin(u * 7 + i * 1.7 - T / 1700) * 0.022 * u, x = X + cos(o) * A * r, sy = Y + sin(o) * B * r;
+        if (!j) { root.moveTo(x, sy); tip.moveTo(x, sy); } else { tip.quadraticCurveTo(ox, oy, (ox + x) / 2, (oy + sy) / 2); if (j < 6) root.quadraticCurveTo(ox, oy, (ox + x) / 2, (oy + sy) / 2); }
+        ox = x; oy = sy;
       }
     }
-    g.lineCap = g.lineJoin = 'round'; g.strokeStyle = fade('#33255e', 0.6); g.lineWidth = 3; g.stroke(); g.strokeStyle = fade(VIOLET, 0.62); g.lineWidth = 0.9; g.stroke();
+    g.lineCap = g.lineJoin = 'round'; g.strokeStyle = fade('#2a1e50', 0.6); g.lineWidth = 3.4; g.stroke(root);
+    g.strokeStyle = fade(VIOLET, 0.42); g.lineWidth = 0.9; g.stroke(tip); g.strokeStyle = fade(VIOLET, 0.5); g.lineWidth = 1.7; g.stroke(root);
   }
 
   /** The last dock and the last lane of each ship, remembered from watching: a hop
@@ -879,7 +940,7 @@ const Chart = (() => {
       if ((!!p || chosen) !== pass) continue;
       /** @type {Run[][]} */ const rows = [[[b.name, chosen ? '#fff8e6' : b.scan ? TEXT : '#b9b5a8', 13, p ? 600 : 500]]];
       if (p) rows.push([[glyph(D.PORTS[p.kind].icon) + ' ' + p.name + (p.silent ? ' (silent)' : ''), p.silent ? '#9184b4' : LAMP, 12, 500]]);
-      const r = seat[o + 2] + 5, wide = b.ring || b.type === 'belt' ? r * 1.95 : r, l = settle('b' + b.id, rows, seat[o], seat[o + 1], r, false, wide) || (p ? settle('b' + b.id, rows.slice(0, 1), seat[o], seat[o + 1], r, false, wide) : null);
+      const r = seat[o + 2] + 5, wide = b.ring || b.type === 'belt' ? r * 1.95 : r, l = settle('b' + b.id, rows, seat[o], seat[o + 1], r, false, wide, true) || (p ? settle('b' + b.id, rows.slice(0, 1), seat[o], seat[o + 1], r, false, wide, true) : null);
       if (l) put(g, l, spot.x, spot.y);
     }
   }
@@ -996,7 +1057,7 @@ const Chart = (() => {
     if (b.life && b.scan) {
       const a = -0.95, size = max(46, R * 0.46), up = still ? 0.8 : 0.72 + 0.28 * sin(now / 2300), d = R + size * (0.36 * up - 0.12);
       g.save(); g.translate(X + cos(a) * d, Y + sin(a) * d); g.rotate(a + PI / 2); Art.critter(g, b.life, 0, 0, size, T); g.restore();
-      const t = tag([[[b.life.name, '#cfe6c4', 13, 550]]]); put(g, t, X + cos(a) * (R + size * 1.02) + t.w * 0.3, Y + sin(a) * (R + size * 0.98)); claim(X + cos(a) * (R + size * 0.7), Y + sin(a) * (R + size * 0.7), size * 0.6);
+      const t = tag([[[b.life.name, '#cfe6c4', 13, 550]]]); put(g, t, within(X + cos(a) * (R + size * 0.3) + size * 0.5 + t.w / 2, t.w / 2), Y + sin(a) * (R + size * 0.42)); claim(X + cos(a) * (R + size * 0.7), Y + sin(a) * (R + size * 0.7), size * 0.6);
     }
     const room2 = min(free.w / 2 - 14, R * 2.5);
     /** @param {boolean} front */
@@ -1016,7 +1077,7 @@ const Chart = (() => {
     if (b.scan) sites(b, X, Y, R, spin, lean, solid, small);
     moons(true);
     hit('body', b.id, X, Y, R);
-    if (port && b.type !== 'station') dock(b, port, q.moons[0], X, Y, R, light, small);
+    if (port && b.type !== 'station') dock(b, port, q.moons[0], X, Y, R, light, small); else if (port) sign(port, X, Y, true, R * 1.06);
     // Ships in orbit, always on the near side.
     let n = 0;
     const size = small ? 32 : 46;
@@ -1054,22 +1115,29 @@ const Chart = (() => {
     ring(X, Y, R * 1.03, fade(CYAN, 0.42), 1.1);
     const t = tag([[[busy ? 'Reading ' + round(done * 100) + '%' : 'Not yet surveyed', CYAN, 13, 550]]]); put(g, t, X, Y + R + 16);
   }
+  /** Keep something half `w` wide (or `h` high) between the panels. @param {number} x @param {number} w @returns {number} */
+  function within(x, w) { const m = max(0, free.w / 2 - w - 8); return U.clamp(x, free.x - m, free.x + m); }
+  /** @param {number} y @param {number} h @returns {number} */
+  function between(y, h) { const m = max(0, free.h / 2 - h - 6); return U.clamp(y, free.y - m, free.y + m); }
   /** Places to land: a pin that turns with the ground, tied to a picture of what is there.
    *  @param {WorldBody} b @param {number} X @param {number} Y @param {number} R @param {number} spin @param {number} lean @param {boolean} solid @param {boolean} small @returns {void} */
   function sites(b, X, Y, R, spin, lean, solid, small) {
-    const w = small ? 96 : U.clamp(R * 0.82, 128, 190), h = w / 2.2, spots = [[-1, -0.62], [1, 0.5], [-1, 0.5], [1, -0.4]];
+    const w = small ? 96 : U.clamp(R * 0.82, 128, 190), h = w / 2.2;
+    // Pictures go to the corners, those the dock and the local face leave free first; the last number is how far out the corner is taken.
+    const spots = [[-1, -0.62, 0], [1, 0.5, b.port ? 0.89 * R + 46 : 0], [-1, 0.5, 0], [1, -0.5, b.life ? 1.15 * R : 0]].sort((p, q) => (p[2] ? 1 : 0) - (q[2] ? 1 : 0));
+    const cx0 = min(free.w / 2 - w / 2 - 8, R * 1.32 + w / 2), inner = max(0, cx0 - w / 2), clear = inner > R + 8 ? 0 : sqrt(R * R - min(R, inner) ** 2) + 10; // too narrow to stand beside the disc: go above or below it
     b.sites.slice(0, 4).forEach((o, i) => {
       const la = (h01(b.seed, i + 60) - 0.5) * 1.3, lo = h01(b.seed, i + 70) * TAU + spin * TAU, x1 = cos(la) * sin(lo), z1 = cos(la) * cos(lo), y1 = -sin(la) * 0.952 + z1 * 0.305, depth = sin(la) * 0.305 + z1 * 0.952;
       const flat = solid ? 1 : 0.7, px = X + (x1 * cos(lean) - y1 * sin(lean)) * R * flat, py = Y + (x1 * sin(lean) + y1 * cos(lean)) * R * flat, near = solid ? smooth(0.02, 0.3, depth) : 1;
-      const [ex, ey] = spots[i], cx = X + ex * max(small ? 0 : R * 1.2 + w / 2, min(free.w / 2 - w / 2 - 6, R * 1.32 + w / 2)), cy = Y + ey * R * (small ? 1.72 : 1.15), hue = o.done ? '#8b8b86' : o.kind === 'nest' ? VIOLET : CYAN, a = (o.done ? 0.5 : 1) * (0.42 + 0.58 * near);
+      const [ex, ey, out] = spots[i], up = ey < 0, cx = within(X + ex * cx0, w / 2), cy = between(Y + (up ? -1 : 1) * max(abs(ey) * R * 1.15, max(clear, out) + h / 2 + (up ? 20 : 0)) + 10, h / 2 + 10) - 10, hue = o.done ? '#8b8b86' : o.kind === 'nest' ? VIOLET : CYAN, a = (o.done ? 0.5 : 1) * (0.42 + 0.58 * near);
       if (near > 0.02) { // the tie
         const tx = cx - ex * w / 2, mx = (px + tx) / 2;
-        g.globalAlpha = near * (o.done ? 0.35 : 0.85); g.strokeStyle = 'rgba(5,6,10,0.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(mx, cy, tx, cy); g.stroke(); g.strokeStyle = hue; g.lineWidth = 1.1; g.stroke();
+        g.globalAlpha = near * (o.done ? 0.35 : 0.85) * smooth(-0.35, 0.1, (px - X) * ex / R); g.strokeStyle = 'rgba(5,6,10,0.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(mx, cy, tx, cy); g.stroke(); g.strokeStyle = hue; g.lineWidth = 1.1; g.stroke(); g.globalAlpha = near * (o.done ? 0.5 : 1);
         g.fillStyle = hue; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py - 7); g.lineTo(px + 5.5, py); g.lineTo(px, py + 7); g.lineTo(px - 5.5, py); g.closePath(); g.stroke(); g.fill(); g.globalAlpha = 1;
       }
-      const t = stamp('site' + o.kind + b.seed + i + round(w) + (now < 6000 ? floor(now / 1500) : ''), w, h, p => Art.site(p, o.kind, 0, 0, w, b.seed + i, 0));
+      const t = stamp('site' + o.kind + b.seed + i + round(w), w, h, p => Art.site(p, o.kind, 0, 0, w, b.seed + i, 0));
       put(g, t, cx, cy, a);
-      const n = tag([[[o.name + (o.done ? '  \u2713' : ''), o.done ? DIM : TEXT, small ? 12 : 13, 550]]]); put(g, n, U.clamp(cx, n.w / 2, W - n.w / 2), cy + h / 2 + n.h / 2, o.done ? 0.7 : 1);
+      const n = tag([[[o.name + (o.done ? '  \u2713' : ''), o.done ? DIM : TEXT, small ? 12 : 13, 550]]]); put(g, n, within(cx, n.w / 2), cy + h / 2 + n.h / 2, o.done ? 0.7 : 1);
       claim(cx, cy, w / 2, h / 2 + 8);
     });
   }
@@ -1084,10 +1152,17 @@ const Chart = (() => {
     }
     Art.planet(g, hub, x, y, r, T / 40000, light, { lights: port.silent ? 0 : 1 });
     claim(x, y, r);
+    sign(port, x, y, small, r);
+  }
+  /** What the port calls itself, and what it has: beside the dock, or under it where a panel is in the way.
+   *  @param {Port} port @param {number} x @param {number} y @param {boolean} below @param {number} r the dock's own size @returns {void} */
+  function sign(port, x, y, below, r) {
     const works = port.works.map(w => glyph(D.WORKS[w].icon)).join(' '), rows = /** @type {Run[][]} */ ([[[glyph(D.PORTS[port.kind].icon) + ' ' + port.name, port.silent ? '#9184b4' : LAMP, 13, 600]]]);
     if (works) rows.push([[works, '#d9c9a6', 13]]);
-    const t = tag(rows, small ? 0.5 : 0), w = t.w / 2, lx = U.clamp(small ? x : x + r + 4 + w, w, W - w), ly = small ? y + r + t.h / 2 + 2 : y + r * 0.4;
-    put(g, t, lx, ly); claim(lx, ly, w - 2, t.h / 2 - 2);
+    const wide = tag(rows, 0).w; // the dock drifts by about its own size, so leave that much to spare
+    if (x + r * 2 + wide > free.x + free.w / 2 - 8) below = true;
+    const t = tag(rows, below ? 0.5 : 0), w = t.w / 2, h = t.h / 2, lx = within(below ? x : x + r + 4 + w, w), ly = between(below ? y + r + 2 + h : y + r * 0.4, h);
+    put(g, t, lx, ly); claim(lx, ly, w - 2, h - 2);
   }
 
   // ==================================================================== frames
@@ -1105,8 +1180,9 @@ const Chart = (() => {
     cut.x = at?.x ?? free.x; cut.y = at?.y ?? free.y; cut.to = null; cut.dx = cut.dy = 0;
     if (cut.dir < 0) cut.to = was === 'world' ? { kind: 'body', id: v.body } : null;
     if (!cut.dir && v.level === 'system' && old >= 0 && s.systems[old] && s.systems[v.sys]) { const a = atan2(s.systems[v.sys].y - s.systems[old].y, s.systems[v.sys].x - s.systems[old].x); cut.dx = cos(a); cut.dy = sin(a); }
-    if (!first && !still) { const c = cut.c && cut.c.width === cv.width && cut.c.height === cv.height ? cut.c : (cut.c = sheet(cv.width, cv.height)), p = pen(c); p.globalCompositeOperation = 'copy'; p.drawImage(cv, 0, 0); changed = now; }
-    if (v.level === 'galaxy' && was !== 'galaxy') { const y = s.systems[v.sys]; if (y) { cam.x = aim.x = y.x; cam.y = aim.y = y.y; } cam.k = aim.k = kbase(); }
+    if (!first && !still) { const c = cut.c && cut.c.width === cv.width && cut.c.height === cv.height ? cut.c : (cut.c = sheet(cv.width, cv.height)), p = pen(c); p.globalCompositeOperation = 'copy'; p.drawImage(cv, 0, 0); }
+    if (!first) changed = now;
+    if (v.level === 'galaxy' && was !== 'galaxy') { const y = s.systems[v.sys]; if (y) { cam.x = aim.x = y.x; cam.y = aim.y = y.y; } cam.k = aim.k = kbase(); plate.key = ''; ghost.c = null; }
     Object.assign(room, { x: 0, y: 0, z: 1 }); Object.assign(roomAim, room);
     level = v.level; scene = next; push = 1; wake.clear(); sides.clear();
   }
@@ -1126,7 +1202,7 @@ const Chart = (() => {
     const dt = U.clamp(time - now, 0, 100);
     now = time; still = !opts.motion; T = still ? 0 : time; loud = opts.contrast; frac = U.clamp(part, 0, 1); glide = still ? 1 : 1 - exp(-dt / 105);
     if (galaxyOf !== s.systems) { // a different galaxy
-      galaxyOf = s.systems; ix.t = -1; ix.seen = 0; plate.key = plot.key = ''; cloth.key = 0; stage = null; scene = ''; log.clear(); wake.clear(); sides.clear(); skies.clear(); pings.length = routes.length = 0;
+      galaxyOf = s.systems; ix.t = -1; ix.seen = 0; plate.key = plot.key = ''; ghost.c = null; cloth.key = 0; stage = null; scene = ''; log.clear(); wake.clear(); sides.clear(); skies.clear(); pings.length = routes.length = 0;
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const y of s.systems) { x0 = min(x0, y.x); y0 = min(y0, y.y); x1 = max(x1, y.x); y1 = max(y1, y.y); }
       box.size = max(x1 - x0, y1 - y0) + 60; box.x = (x0 + x1 - box.size) / 2; box.y = (y0 + y1 - box.size) / 2;
@@ -1161,7 +1237,7 @@ const Chart = (() => {
     const r = cv.getBoundingClientRect(), w = round(r.width || innerWidth), h = round(r.height || innerHeight), d = U.clamp(devicePixelRatio || 1, 1, 2);
     if (w === W && h === H && d === dpr && cv.width === round(w * d)) return;
     W = w; H = h; dpr = d; cv.width = round(w * d); cv.height = round(h * d);
-    plate.c = null; plate.key = ''; cut.c = null; changed = -1e9; stage = null; free.w = 0; stamps.clear(); skies.clear();
+    plate = blank(); ghost = blank(); young.length = 0; blend.c = cut.c = null; changed = -1e9; stage = null; free.w = 0; stamps.clear(); skies.clear();
   }
   const RANK = { ship: 0, craft: 1, body: 2, sys: 3 };
   /** @type {ChartApi} */

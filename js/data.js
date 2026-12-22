@@ -238,7 +238,7 @@ const D = (() => {
     slowWeave:     { name: 'Slow Weave',     strand: 'any',     line: 'Contracts allow 50% more time.', catch: 'Your ships fly 8% slower.', mods: { jobTime: 0.5, speed: -0.08 } },
     mutualSpares:  { name: 'Mutual Spares',  strand: 'any',     line: 'Ships in the same port mend for free.', catch: 'Works cost 20% more.', mods: { mutualSpares: 1, workCost: 0.2 } },
     smallTable:    { name: 'Small Table',    strand: 'any',     line: 'Unhappy ports pay double for contracts.', catch: 'Happy ones pay a fifth less.', mods: { smallTable: 1 } },
-    commonHold:    { name: 'Common Hold',    strand: 'any',     line: 'Every delivery lifts a port\'s mood twice as far.', catch: 'Holds are 10% smaller.', mods: { mood: 6, reciprocal: 0, cargo: -0.1 } },
+    commonHold:    { name: 'Common Hold',    strand: 'any',     line: 'Every delivery lifts a port\'s mood twice as far.', catch: 'Holds are 10% smaller.', mods: { cheer: 1, cargo: -0.1 } },
   };
 
   /** @type {Record<FoeId, FoeDef>} */
@@ -264,7 +264,7 @@ const D = (() => {
   ];
 
   /** Goals count from the start of their act in a campaign, and from the start of
-   *  the run in Free Play. Level stats (happyPorts, topRep...) are absolute.
+   *  the run in Free Play. Level stats (happyPorts, works...) are absolute.
    *  @type {KnotDef[]} */
   const KNOTS = [
     { id: 'purse',    act: 1, strand: 'trade',   name: 'A Working Purse',    stat: 'profit',     goal: 2500,  line: 'Clear 2,500 credits of trading profit.' },
@@ -305,7 +305,7 @@ const D = (() => {
   ];
   /** Stats that describe the present rather than accumulate.
    *  @type {StatKey[]} */
-  const LEVEL_STATS = ['happyPorts', 'joyPorts', 'topRep', 'works', 'fleetCargo', 'safeSystems', 'portsTraded', 'sectors', 'fragments'];
+  const LEVEL_STATS = ['happyPorts', 'joyPorts', 'works', 'safeSystems', 'portsTraded', 'sectors', 'fragments'];
 
   /** What each piece of the Starbridge accepts, per strand (progress per unit).
    *  Any strand can finish any piece; the needs are totals of 100. */
@@ -324,10 +324,9 @@ const D = (() => {
     jobSlots: 4, jobOffers: 26,
     craft: 0.55, craftMax: 130, pirateEvery: 46,
     intercept: 0.2,
-    frayWake: 1500, frayGrow: 0.9, fraySpread: 420, fraySeed: 14,
+    frayWake: 1500, frayGrow: 0.9, fraySpread: 420, fraySeed: 14, frayWarn: 120,
     charterEvery: 4,         // free play: total ranks between drafts
     dailyTicks: 2400,
-    lateFee: 0.25,
   };
 
   return {

@@ -59,7 +59,7 @@ const Npc = (() => {
       const c = s.crafts.find(x => x.kind === 'pirate' && d[x.sys] >= 0 && d[x.sys] <= 4);
       if (c) { s.systems[c.sys].known = /** @type {Sys['known']} */ (Math.max(1, s.systems[c.sys].known)); news = line(s, n, 'gossipDanger', { SYS: s.systems[c.sys].name }); }
     } else if (roll < 0.76 && s.fray.on && s.fray.next) {
-      s.fray.heard = true;
+      s.fray.next.told = true;
       news = line(s, n, 'gossipFray', { SYS: s.systems[s.fray.next.to].name, FRAY: s.fray.name });
     } else {
       const spot = s.systems.filter(y => d[y.id] >= 1 && d[y.id] <= 4 && y.known <= 2).flatMap(y => y.bodies.filter(b => !b.scan && b.sites.some(x => !x.done)))[0];
@@ -121,7 +121,7 @@ const Npc = (() => {
       if (at) spawn(s, 'patrol', at >> 4, { dest: at });
     }
     if ((count.pilgrim || 0) < want * 0.09) { const at = some(); spawn(s, 'pilgrim', at >> 4, { dest: at, faction: 'synod' }); }
-    if ((count.whale || 0) < 1 + s.systems.length / 120 && U.chance(s, 0.1)) spawn(s, 'whale', U.int(s, 0, s.systems.length - 1));
+    if ((count.whale || 0) < 1 + s.systems.length / 120 && U.chance(s, 0.1)) spawn(s, 'whale', (U.weighted(s, s.systems, y => 1 + 12 * (Atlas.SYS_TRAITS.find(t => t.id === y.trait)?.fx.whales || 0)) || s.systems[0]).id);
     if (s.story.act === 0) return;
     const menace = s.systems.reduce((t, y) => t + World.danger(s, y.id), 0);
     const cap = (2 + menace * 0.14) * Math.max(0.2, 1 + Paths.mod(s, 'pirates')) * Math.min(1, 0.35 + (s.t - s.story.actStart) / 900 + s.story.act * 0.15);
@@ -214,7 +214,7 @@ const Npc = (() => {
         Game.signal({ cue: 'whale', tone: 'good', toast: 'A whale passes through ' + sys.name + ', in no hurry at all.', at: c.sys });
       }
     }
-    if (c.kind === 'frayling' && U.chance(s, 0.3)) { sys.fray = Math.min(60, sys.fray + 3); }
+    if (c.kind === 'frayling' && Fray.awake(s) && U.chance(s, 0.3)) sys.fray = Math.max(sys.fray, Math.min(60, sys.fray + 3));
     // wanderers: pilgrims, patrols, whales, loose thread
     if (c.kind === 'whale' || c.kind === 'frayling') { c.path = [U.pick(s, sys.links)]; c.dest = -1; step(s, c); return; }
     const pool = c.kind === 'patrol' ? near.filter(id => s.systems[id >> 4].owner === c.faction) : near;

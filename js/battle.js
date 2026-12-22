@@ -55,7 +55,7 @@ const Battle = (() => {
       sys: ship.sys, ships: [ship.id, ...friends.map(x => x.id)], why: o.why, round: 1,
       me: { shield: Math.round(st.shield * (Paths.mod(s, 'firstLight') ? 0.5 : 1)), escape: 0, patches: 0, hails: 0 },
       them: { hp, max: hp, shield: Math.round(def.shield * grow), guns: Math.round(def.guns * grow), intent: 'fire', n: 0, charged: false },
-      log: [o.why], over: null, job: -1, loot: [], nest: o.nest,
+      log: [o.why], over: null, loot: [], nest: o.nest,
     };
     if (npc) b.log.push(b.name + ': "' + Npc.line(s, s.npcs[npc], 'fightStart') + '"');
     intend(s, b);
@@ -91,11 +91,33 @@ const Battle = (() => {
   /** What this set of orders will do. Pure. @param {State} s @param {Battle} b @param {CommandId[]} cmds
    *  @returns {{ deal: number, take: number, shield: number, hull: number, escape: number, hail: number }} */
   function forecast(s, b, cmds) {
-    const ship = lead(s, b), st = Fleet.stats(s, ship), n = /** @param {CommandId} c */ c => cmds.filter(x => x === c).length;
-    const shield = b.me.shield + n('brace') * Math.round(6 + st.shield * 0.45);
-    const take = incoming(b, n('evade'), n('jettison') > 0 && D.FOES[b.foe].kind === 'fray' && Fleet.used(ship) > 0);
-    const hull = Math.min(st.hp, ship.hp + Math.min(n('patch'), 3 - b.me.patches) * st.hp * 0.14) - Math.max(0, take - shield);
-    return { deal: guns(s, b) * n('fire'), take, shield: Math.max(0, shield - take), hull: Math.round(hull), escape: Math.min(100, b.me.escape + n('run') * escapeStep(s, b)), hail: n('hail') ? hailOdds(s, b) : 0 };
+    const ship = lead(s, b), st = Fleet.stats(s, ship), g = guns(s, b), foe = b.them.hp + b.them.shield;
+    let shield = b.me.shield, hull = ship.hp, patches = b.me.patches, escape = b.me.escape, deal = 0, evades = 0, baited = false, over = false;
+    for (const c of cmds.slice(0, orders(s, b))) {
+      if (c === 'fire') { deal += g; over = deal >= foe; }
+      else if (c === 'brace') shield += Math.round(6 + st.shield * 0.45);
+      else if (c === 'evade') evades++;
+      else if (c === 'patch' && patches < 3) { patches++; hull = Math.min(st.hp, hull + st.hp * 0.14); }
+      else if (c === 'run') { escape = Math.min(100, escape + escapeStep(s, b)); over = escape >= 100; }
+      else if (c === 'jettison') { const o = toss(s, b); over = o.end; baited = baited || o.baited; }
+      else if (c === 'hail') over = hailOdds(s, b) >= 1;
+      if (over) break;
+    }
+    const take = over ? 0 : incoming(b, evades, baited), left = hull - Math.max(0, take - shield);
+    return { deal, take, shield: Math.max(0, shield - take), hull: left > 0 ? Math.max(1, Math.round(left)) : Math.floor(left), escape, hail: cmds.includes('hail') ? hailOdds(s, b) : 0 };
+  }
+  /** What a third of the hold, the best of it first, would do if it went over the side. Pure.
+   *  @param {State} s @param {Battle} b @returns {{ drops: Array<[GoodId, number]>, end: boolean, baited: boolean }} */
+  function toss(s, b) {
+    const ship = lead(s, b), def = D.FOES[b.foe], /** @type {Array<[GoodId, number]>} */ drops = [];
+    if (def.kind === 'law' && ship.cargo.SHINE) return { drops: [['SHINE', ship.cargo.SHINE]], end: true, baited: false };
+    let left = Math.max(1, Math.ceil(Fleet.used(ship) / 3)), worth = 0;
+    for (const g of /** @type {GoodId[]} */ (Object.keys(ship.cargo)).sort((x, y) => D.GOODS[y].base - D.GOODS[x].base)) {
+      const n = Math.min(left, ship.cargo[g] || 0);
+      if (n <= 0) break;
+      drops.push([g, n]); worth += n * D.GOODS[g].base; left -= n;
+    }
+    return { drops, end: def.kind === 'pirate' && drops.length > 0 && worth >= def.loot * 0.45, baited: def.kind !== 'law' && drops.length > 0 };
   }
 
   /** @param {State} s @param {Battle} b @param {CommandId[]} cmds @returns {void} play one round */
@@ -117,14 +139,14 @@ const Battle = (() => {
         b.me.patches++; const up = Math.min(st.hp - ship.hp, st.hp * 0.14); ship.hp += up; say('The crew patch ' + Math.round(up) + ' hull.');
       } else if (c === 'run') { b.me.escape += escapeStep(s, b); if (b.me.escape >= 100) { b.over = 'fled'; say('Clear. The dark closes behind you.'); } }
       else if (c === 'jettison') {
-        const ids = /** @type {GoodId[]} */ (Object.keys(ship.cargo)).sort((x, y) => D.GOODS[y].base - D.GOODS[x].base);
-        let left = Math.max(1, Math.ceil(Fleet.used(ship) / 3)), worth = 0;
-        if (!ids.length) { say('There is nothing to drop.'); continue; }
-        if (def.kind === 'law' && ship.cargo.SHINE) { Eco.drop(ship, 'SHINE', ship.cargo.SHINE); b.over = 'truce'; say('The evidence twinkles away. The cutter sighs and moves on.'); continue; }
-        for (const id of ids) { const n = Math.min(left, ship.cargo[id] || 0); worth += n * D.GOODS[id].base; Eco.drop(ship, id, n); left -= n; if (left <= 0) break; }
-        if (def.kind === 'fray') { baited = true; say('The Fray unravels your cargo instead.'); }
-        else if (worth >= def.loot * 0.45) { b.over = 'gone'; say('They stop to collect it. You do not wait to be thanked.'); }
-        else { baited = def.kind === 'pirate'; say('They swerve for the crates, laughing. It buys a moment.'); }
+        const o = toss(s, b);
+        if (!o.drops.length) { say('There is nothing to drop.'); continue; }
+        for (const [g, n] of o.drops) Eco.drop(ship, g, n);
+        baited = baited || o.baited;
+        if (def.kind === 'law') { if (o.end) b.over = 'truce'; say(o.end ? 'The evidence twinkles away. The cutter sighs and moves on.' : 'The cutter writes down the littering, too.'); }
+        else if (def.kind === 'fray') say('The Fray unravels your cargo instead.');
+        else if (o.end) { b.over = 'gone'; say('They stop to collect it. You do not wait to be thanked.'); }
+        else say('They swerve for the crates, laughing. It buys a moment.');
       } else if (c === 'hail') {
         b.me.hails++;
         if (def.kind === 'law') {

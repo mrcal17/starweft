@@ -1,5 +1,5 @@
 /* STARWEFT fray.js - the thing that comes undone. It wakes, grows, knots into
-   nests, and always says where it is going next. DOM-free. */
+   nests, and can be heard coming. DOM-free. */
 // @ts-check
 
 const Fray = (() => {
@@ -38,14 +38,15 @@ const Fray = (() => {
     b.sites = b.sites.filter(x => x.kind !== 'nest');
     b.sites.push({ kind: 'nest', name: Atlas.SITES.nest.name, done: false });
   }
-  /** Choose, and announce, where it goes next. @param {State} s @returns {void} */
+  /** Choose where it goes next. Deep Ear or a Relay of your own hears at once; everyone else hears when it is close,
+   *  or when somebody in a port says so. @param {State} s @returns {void} */
   function choose(s) {
     const t = TEMPERS[s.fray.temper], d = U.hops(s.systems, [s.home]), lanes = [];
     for (const y of s.systems) if (y.fray >= 60) for (const n of y.links) if (s.systems[n].fray < 8 && !World.holds(s, n)) lanes.push({ from: y.id, to: n });
     if (!lanes.length) { s.fray.next = null; return; }
     const pick = U.weighted(s, lanes, l => t.want(s, s.systems[l.to], d[l.to]) + 0.02) || lanes[0];
     const speed = Math.max(0.3, 1 + Paths.mod(s, 'fraySpeed')) * pace(s) * (1 + Math.min(0.5, held(s) * 0.012));
-    s.fray.next = { from: pick.from, to: pick.to, at: s.t + Math.round(D.TUNE.fraySpread * t.pace / speed) };
+    s.fray.next = { from: pick.from, to: pick.to, at: s.t + Math.round(D.TUNE.fraySpread * t.pace / speed), told: Paths.mod(s, 'deepEar') > 0 || s.ports.some(id => Eco.body(s, id).port?.mine.includes('relay')) };
   }
   /** It moves faster in later acts. @param {State} s @returns {number} */
   function pace(s) { return s.story.storm ? 2 : [1, 1, 1, 1.25, 1.4, 1.1][s.story.act] || 1; }
@@ -82,9 +83,9 @@ const Fray = (() => {
   function tick(s) {
     const f = s.fray;
     if (!f.on || s.t < f.wake || s.story.act === 0) return;
-    if (s.t === f.wake || !f.heard) {
+    if (!f.woken) {
       const y = s.systems[f.origin];
-      f.heard = true;
+      f.woken = true;
       y.fray = 62; knot(s, y);
       if (y.known === 0) y.known = 1;
       News.add(s, 'fray', 'bad', f.name[0].toUpperCase() + f.name.slice(1) + ' is awake at ' + y.name + '. ' + TEMPERS[f.temper].desc, y.id);
@@ -111,6 +112,7 @@ const Fray = (() => {
       f.peak = Math.max(f.peak, worst);
       if (!f.next) choose(s);
     }
+    if (f.next && f.next.at - s.t <= D.TUNE.frayWarn) f.next.told = true;
     if (f.next && s.t >= f.next.at) {
       const y = s.systems[f.next.to], from = s.systems[f.next.from];
       if (from.fray >= 45 && !World.holds(s, y.id)) {

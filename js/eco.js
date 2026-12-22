@@ -117,7 +117,6 @@ const Eco = (() => {
     const worth = dataWorth(s, ship), n = ship.data;
     if (worth <= 0) return { ok: false, msg: ship.data ? 'Nobody here to buy it.' : 'No survey data aboard.' };
     s.credits += worth; ship.data = 0; ship.earned += worth;
-    Paths.stat(s, 'dataSold', n);
     Paths.gain(s, 'explore', Math.min(20, n / 8));
     Paths.stitch(s, 'explore', 188, 1 + n / 25);
     const own = s.systems[ship.at >> 4].owner;
@@ -189,7 +188,6 @@ const Eco = (() => {
       if (p.trades > 0 && !p.silent) { if (p.mood >= 70) happy++; if (p.mood >= 85) joy++; }
     }
     s.stats.happyPorts = happy; s.stats.joyPorts = joy; s.stats.works = works;
-    s.stats.topRep = Math.max(...D.FACTION_IDS.map(f => f === 'free' ? 0 : s.rep[f]));
     s.stats.safeSystems = s.systems.reduce((t, y) => t + (y.fray < 20 && y.bodies.some(b => b.port) && (y.wins >= 2 || y.bodies.some(b => b.port?.works.includes('bastion'))) ? 1 : 0), 0);
     if (Paths.mod(s, 'remotePrices')) for (const id of s.ports) { const p = port(s, id); if (p?.seen) note(s, p, id); }
     else for (const sec of new Set(s.ports.filter(id => body(s, id).port?.mine.includes('relay')).map(id => s.systems[id >> 4].sector))) {
