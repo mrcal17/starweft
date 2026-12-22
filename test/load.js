@@ -8,8 +8,8 @@ function manifest() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   return [...html.matchAll(/<script src="(js\/[\w.]+)"><\/script>/g)].map(m => m[1]);
 }
-const SIM = ['util', 'data', 'atlas', 'stories', 'gen', 'paths', 'eco', 'fleet', 'npc', 'battle', 'jobs', 'world', 'fray', 'story', 'game'].map(n => 'js/' + n + '.js');
-const NAMES = ['U', 'D', 'Atlas', 'Stories', 'Gen', 'Paths', 'News', 'Eco', 'Fleet', 'Npc', 'Battle', 'Jobs', 'World', 'Fray', 'Story', 'Game'];
+const SIM = ['util', 'data', 'atlas', 'stories', 'gen', 'news', 'paths', 'eco', 'fleet', 'npc', 'battle', 'jobs', 'world', 'fray', 'story', 'game'].map(n => 'js/' + n + '.js');
+const NAMES = ['U', 'D', 'Atlas', 'Stories', 'Gen', 'News', 'Paths', 'Eco', 'Fleet', 'Npc', 'Battle', 'Jobs', 'World', 'Fray', 'Story', 'Game'];
 function load() {
   const ctx = vm.createContext({ console });
   for (const f of SIM) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });

@@ -153,12 +153,13 @@ const Scenes = (() => {
   /** @param {boolean} running @returns {string} */
   function help(running) {
     const keys = [['Space', 'Pause or play'], ['1 2 3', 'Speed'], ['Click', 'Look at something'], ['Right click', 'Send the chosen ship there'], ['Enter', 'The main button, or open what is chosen'], ['Esc', 'Step back'], ['Wheel', 'Zoom, all the way down to a world'], ['Arrows', 'Move the map'], ['Tab', 'Every control, in order'], ['N', 'Next idle ship'], ['M J K C', 'Map, contracts, Astrolabe, codex'], ['/', 'Find a place'], ['L', 'Map layers'], ['F', 'Find the chosen ship'], ['H', 'Honk'], ['P', 'Pet the creature']];
+    const touch = [['Tap', 'Look at something'], ['Tap twice', 'Go into it'], ['Drag', 'Move the map'], ['Pinch', 'Zoom, all the way down to a world']];
     return frame('help', 'How to play', '<header class="sheethead"><div><h2>How to play</h2><p>Three trades, one galaxy. Do the one you like; each has an answer for everything.</p></div>' + back(running ? 'menu' : 'title') + '</header><div class="sheetbody"><div class="three">'
       + '<section style="--h:' + HUE.trade.hue + '"><h3>' + HUE.trade.icon + ' Trade</h3><p>Buy where the shelf is full, sell where it is bare. Prices move as you trade, so spread it around. Contracts pay more than markets, and a loop flies the same run for you. Relief contracts and Bastions hold the Fray back.</p></section>'
       + '<section style="--h:' + HUE.explore.hue + '"><h3>' + HUE.explore.icon + ' Explore</h3><p>Fly past the edge of the chart. Survey worlds, sell the data anywhere, and land where there is something to find. Reading a frayed system\'s worlds pushes the Fray out of it.</p></section>'
       + '<section style="--h:' + HUE.combat.hue + '"><h3>' + HUE.combat.icon + ' Combat</h3><p>Every foe shows what it is about to do. Answer it. Bounties pay well, cleared systems stay safer, and cutting out a nest frees a frayed one.</p></section></div>'
       + '<h3>What can end a run</h3><p>If the Fray takes home, the run is over. Losing your last ship costs one slack from the Guild; with none left, that is over too. In the last act, the bridge has to outlast the storm.</p>'
-      + '<h3>Keys</h3><dl class="keys">' + keys.map(([k, t]) => '<div><dt>' + k.split(' ').map(x => k.includes('lick') ? x : '<kbd>' + x + '</kbd>').join(' ') + '</dt><dd>' + t + '</dd></div>').join('') + '</dl></div>');
+      + '<h3>Controls</h3><dl class="keys touch">' + touch.map(([k, t]) => '<div><dt>' + k + '</dt><dd>' + t + '</dd></div>').join('') + '</dl><dl class="keys board">' + keys.map(([k, t]) => '<div><dt>' + k.split(' ').map(x => k.includes('lick') ? x : '<kbd>' + x + '</kbd>').join(' ') + '</dt><dd>' + t + '</dd></div>').join('') + '</dl></div>');
   }
   /** @param {Chronicle} c @returns {string} */
   function chronicle(c) {

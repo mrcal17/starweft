@@ -270,10 +270,10 @@ const Main = (() => {
    *  @param {'in' | 'out' | null} way @param {number} [x] @param {number} [y] @returns {void} */
   function step(way, x, y) { if (!way || !s || performance.now() - stepped < 450) return; if (way === 'out' && v.level === 'galaxy') return; stepped = performance.now(); if (way === 'in') { const p = x !== undefined && y !== undefined ? Chart.pick(x, y, 60) : null; if (p?.kind === 'sys' && v.level === 'galaxy') v.sys = p.id; else if (p?.kind === 'body' && v.level === 'system') v.body = p.id; into(); } else up(); render(); }
 
-  document.addEventListener('pointerdown', () => document.body.classList.remove('keys'), true);
+  document.addEventListener('pointerdown', () => document.body.classList.remove('tabbing'), true);
   document.addEventListener('keydown', ev => {
     Sound.unlock();
-    if (ev.key === 'Tab') document.body.classList.add('keys');
+    if (ev.key === 'Tab') document.body.classList.add('tabbing');
     const typing = ev.target instanceof HTMLInputElement && ev.target.type !== 'range' && ev.target.type !== 'checkbox' || ev.target instanceof HTMLSelectElement;
     if (ev.key === 'Escape') { ev.preventDefault(); escape(); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -328,11 +328,11 @@ const Main = (() => {
   const tip = Dom.get('tip');
   /** @returns {void} */
   function hideTip() { tip.hidden = true; }
-  /** @param {string} html @param {number} x @param {number} y @returns {void} */
-  function showTip(html, x, y) {
+  /** @param {string} html @param {number} x @param {number} y @param {number} [over] the top of the thing described, when there is no room below @returns {void} */
+  function showTip(html, x, y, over = y) {
     Dom.morph(tip, html); tip.hidden = false;
     const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.transform = 'translate(' + Math.round(U.clamp(x + 14, 6, innerWidth - w - 6)) + 'px,' + Math.round(y + h + 24 > innerHeight ? Math.max(6, y - h - 10) : y + 16) + 'px)';
+    tip.style.transform = 'translate(' + Math.round(U.clamp(x + 14, 6, innerWidth - w - 6)) + 'px,' + Math.round(y + h + 24 > innerHeight ? Math.max(6, over - h - 10) : y + 16) + 'px)';
   }
   /** @param {number} x @param {number} y @returns {void} */
   function hover(x, y) {
@@ -354,7 +354,7 @@ const Main = (() => {
     return c ? '<b>' + e(c.name) + '</b>' + (c.good ? '<br>Carrying ' + D.GOODS[c.good].name.toLowerCase() : '') : '';
   }
   document.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse' || !(ev.target instanceof Element)) return; const el = /** @type {HTMLElement | null} */ (ev.target.closest('[data-tip]')); if (el) showTip(Dom.esc(el.dataset.tip), ev.clientX, ev.clientY); else if (ev.target !== canvas) hideTip(); });
-  document.addEventListener('focusin', ev => { const el = ev.target; if (el instanceof HTMLElement && el.dataset.tip && el.matches(':focus-visible')) { const r = el.getBoundingClientRect(); showTip(Dom.esc(el.dataset.tip), r.left, r.bottom - 8); } else hideTip(); });
+  document.addEventListener('focusin', ev => { const el = ev.target; if (el instanceof HTMLElement && el.dataset.tip && el.matches(':focus-visible')) { const r = el.getBoundingClientRect(); showTip(Dom.esc(el.dataset.tip), r.left - 14, r.bottom - 8, r.top); } else hideTip(); });
 
   // -------------------------------------------------------------- small pictures
   /** @type {{ code: string, sys: Array<{ x: number, y: number, tint: string, r: number, home: boolean, port: boolean }>, lanes: Array<[number, number]> }} */ let map = { code: '', sys: [], lanes: [] };
