@@ -73,8 +73,8 @@ function play(G, launch, strand, limit, opts = {}) {
       const j = Jobs.active(s).find(o => o.good === g && (o.kind === 'haul' || o.kind === 'relief'));
       if (j) { if (goes(x, j.target)) return true; continue; }
       if (g === 'RELIC' && s.story.act >= 3) continue;
-      if (Eco.port(s, x.at) && x.src[g] !== x.at && mine(x) !== undefined && mine(x) === x.at) { call('sell', x.id, g, n); continue; }
-      if (Eco.port(s, x.at) && (x.src[g] === undefined || mine(x) === undefined)) call('sell', x.id, g, n);
+      if (Eco.port(s, x.at) && !Eco.bought(x, g, x.at) && mine(x) !== undefined && mine(x) === x.at) { call('sell', x.id, g, n); continue; }
+      if (Eco.port(s, x.at) && (!x.src[g] || mine(x) === undefined)) call('sell', x.id, g, n);
     }
     const pax = x.pax[0]; if (pax && goes(x, pax.to)) return true;
     const near = ports(x.sys, 7);
