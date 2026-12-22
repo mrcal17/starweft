@@ -284,7 +284,7 @@ const D = (() => {
     { id: 'atlas',    act: 2, strand: 'explore', name: 'A Decent Atlas',     stat: 'surveyed',   goal: 80,    line: 'Survey eighty worlds.' },
     { id: 'edges',    act: 2, strand: 'explore', name: 'Past the Edge',      stat: 'sectors',    goal: 6,     line: 'Set foot in six sectors.' },
     { id: 'wonder',   act: 2, strand: 'explore', name: 'Something Vast',     stat: 'wonders',    goal: 1,     line: 'Survey a wonder.' },
-    { id: 'shelf',    act: 2, strand: 'explore', name: 'A Full Shelf',       stat: 'relics',     goal: 2,     line: 'Recover two relics.' },
+    { id: 'shelf',    act: 2, strand: 'explore', name: 'A Full Shelf',       stat: 'relics',     goal: 5,     line: 'Recover five relics. Ruins, vaults and Fray ships hold them.' },
     { id: 'lanes',    act: 2, strand: 'combat',  name: 'The Long Patrol',    stat: 'battles',    goal: 22,    line: 'Win twenty-two fights.' },
     { id: 'prices',   act: 2, strand: 'combat',  name: 'The Short List',     stat: 'bounties',   goal: 6,     line: 'Collect six bounties.' },
     { id: 'nests',    act: 2, strand: 'combat',  name: 'Loose Ends',         stat: 'purged',     goal: 4,     line: 'Purge four Fray nests.' },

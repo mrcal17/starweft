@@ -28,9 +28,11 @@ function play(G, launch, strand, limit, opts = {}) {
         }
       } else if (p.result) call('choose', 0);
       else {
-        const v = World.vignetteDef(p.def), can = v.choices.map((c, i) => ({ i, odds: World.locked(s, c, p.ctx) ? -1 : World.chances(s, c, p.ctx) + (c.ok.fx && c.ok.fx.battle ? -0.5 : 0) }));
-        const best = can.reduce((a, b) => b.odds > a.odds ? b : a);
-        if (best.odds <= -1) throw new Error('No choice open in ' + p.def);
+        // the likeliest option that is open, but an explorer after relics will reach for one
+        const v = World.vignetteDef(p.def), hunting = strand === 'explore' && s.story.act === 2;
+        const worth = c => World.chances(s, c, p.ctx) - (c.ok.fx?.battle ? 0.5 : 0) + (hunting && c.ok.fx?.give?.RELIC ? 0.7 : 0);
+        const can = v.choices.map((c, i) => ({ i, v: World.locked(s, c, p.ctx) ? -9 : worth(c) })), best = can.reduce((a, b) => b.v > a.v ? b : a);
+        if (best.v === -9) throw new Error('No choice open in ' + p.def);
         call('choose', best.i);
       }
     }
@@ -43,6 +45,7 @@ function play(G, launch, strand, limit, opts = {}) {
   function upkeep(x) {
     if (x.at < 0 || !Eco.port(s, x.at)) return;
     if (x.data > 0) call('sellData', x.id);
+    if (strand === 'explore' && s.story.act < 3) for (const g of Object.keys(x.cargo)) if (!Jobs.active(s).some(j => j.good === g)) call('sell', x.id, g, x.cargo[g]); // samples
     if (hull(x) < 0.75 && s.credits > Fleet.repairCost(s, x) + 60) call('repair', x.id);
   }
   function grow() {

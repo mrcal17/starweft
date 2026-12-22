@@ -32,9 +32,23 @@ const Fleet = (() => {
   function armed(s, ship) { return stats(s, ship).guns >= 12; }
   /** @param {State} s @param {Ship} ship @param {GoodId} g @param {number} n @returns {number} how many fit */
   function load(s, ship, g, n) {
+    if (g === 'RELIC') makeRoom(s, ship, n);
     const fit = Math.min(n, free(s, ship));
     if (fit > 0) { const had = ship.cargo[g] || 0; ship.basis[g] = (ship.basis[g] || 0) * had / (had + fit); ship.cargo[g] = had + fit; }
     return fit;
+  }
+
+  /** Nobody leaves a relic behind for a crate of gas. Puts off the cheapest loose cargo, never what a contract is waiting for.
+   *  @param {State} s @param {Ship} ship @param {number} n @returns {void} */
+  function makeRoom(s, ship, n) {
+    const promised = Jobs.active(s).map(j => j.good), out = [];
+    const loose = /** @type {GoodId[]} */ (Object.keys(ship.cargo)).filter(g => g !== 'RELIC' && !promised.includes(g)).sort((a, b) => D.GOODS[a].base - D.GOODS[b].base);
+    for (const g of loose) {
+      const k = Math.min(n - free(s, ship), ship.cargo[g] || 0);
+      if (k <= 0) break;
+      Eco.drop(ship, g, k); out.push(k + ' ' + D.GOODS[g].name);
+    }
+    if (out.length) Game.signal({ toast: ship.name + ' leaves ' + out.join(' and ') + ' to make room for a relic.' });
   }
 
   // -------------------------------------------------------------------- making
