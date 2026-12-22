@@ -349,8 +349,9 @@ alone." "Leave enough for the return." "A route is a promise made physical."
 
 ## 16. What was cut from the old plan, and why
 
-The old spec planned a larger game. The rebuild's commits do not give a reason for
-each cut, so the last column is read from the design that replaced it.
+The old spec planned a larger game, and some of it had been built. This is what went,
+what stands in its place, and why. "Not built" means there was no design reason: it is
+work nobody has done.
 
 | Promised | Now | Why |
 |---|---|---|
