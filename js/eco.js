@@ -28,17 +28,25 @@ const Eco = (() => {
   function quote(s, id, g, n, side, ship) {
     const p = body(s, id).port;
     if (!p || n <= 0) return 0;
-    const deep = 1 + Paths.mod(s, 'depth'), r = fill(p, g), step = n / (p.cap[g] * deep);
-    const cut = D.TUNE.spread + Paths.mod(s, 'spread') - (ship?.captain.trait === 'haggler' ? 0.02 : 0);
-    if (side === 'buy') {
-      const friend = Paths.mod(s, 'reciprocal') && (p.mood >= 70 || s.rep[s.systems[id >> 4].owner] >= 25) ? 0.85 : 1;
-      return n * D.GOODS[g].base * meanCurve(r, r - step) * (1 + cut) * friend;
-    }
-    let mult = (1 - cut) * (1 + Paths.mod(s, 'sell'));
-    if (Paths.mod(s, 'shortageSense')) mult *= r < 0.15 ? 1.25 : r > 0.7 ? 0.85 : 1;
-    let total = n * D.GOODS[g].base * meanCurve(r, r + step) * mult;
-    if (ship && ship.src[g] === id) total = Math.min(total, n * (ship.basis[g] || 0) * 0.95); // no wash trading
-    return total;
+    const r = fill(p, g), unit = 1 / (p.cap[g] * (1 + Paths.mod(s, 'depth'))), each = D.GOODS[g].base * terms(s, id, g, side, ship);
+    if (side === 'buy') return n * each * meanCurve(r, r - n * unit);
+    const own = ship ? U.clamp(n - ((ship.cargo[g] || 0) - bought(ship, g, id)), 0, bought(ship, g, id)) : 0, rest = n - own, mid = r + rest * unit;
+    const back = own ? Math.min(own * each * meanCurve(mid, mid + own * unit), own / bought(ship, g, id) * (ship?.src[g]?.[id][1] || 0) * 0.95) : 0; // no wash trading
+    return (rest ? rest * each * meanCurve(r, mid) : 0) + back;
+  }
+  /** What the player's papers, friends and captain do to a price: a multiplier on the bare curve.
+   *  @param {State} s @param {number} id @param {GoodId} g @param {'buy' | 'sell'} side @param {Ship | null} [ship] @returns {number} */
+  function terms(s, id, g, side, ship) {
+    const p = /** @type {Port} */ (body(s, id).port), r = fill(p, g), cut = D.TUNE.spread + Paths.mod(s, 'spread') - (ship?.captain.trait === 'haggler' ? 0.02 : 0);
+    if (side === 'buy') return (1 + cut) * (Paths.mod(s, 'reciprocal') && (p.mood >= 70 || s.rep[s.systems[id >> 4].owner] >= 25) ? 0.85 : 1);
+    return (1 - cut) * (1 + Paths.mod(s, 'sell')) * (Paths.mod(s, 'shortageSense') ? r < 0.15 ? 1.25 : r > 0.7 ? 0.85 : 1 : 1);
+  }
+  /** Units aboard that were bought at one port, or anywhere at all.
+   *  @param {Ship | null | undefined} ship @param {GoodId} g @param {number} [id] @returns {number} */
+  function bought(ship, g, id) {
+    const src = ship?.src[g];
+    if (!src) return 0;
+    return id === undefined ? Object.values(src).reduce((t, x) => t + x[0], 0) : src[id]?.[0] || 0;
   }
   /** Units the player can take from a store. @param {State} s @param {Port} p @param {GoodId} g @returns {number} */
   function onShelf(s, p, g) { return Math.floor(p.stock[g] * (1 + Paths.mod(s, 'depth'))); }
@@ -69,7 +77,8 @@ const Eco = (() => {
     p.stock[g] = Math.max(0, p.stock[g] - n / (1 + Paths.mod(s, 'depth')));
     ship.basis[g] = ((ship.basis[g] || 0) * had + cost) / (had + n);
     ship.cargo[g] = had + n;
-    ship.src[g] = ship.at;
+    const src = ship.src[g] = ship.src[g] || {}, was = src[ship.at] || [0, 0];
+    src[ship.at] = [was[0] + n, was[1] + cost];
     traded(s, p, ship.at);
     return { ok: true, msg: 'Bought ' + n + ' ' + D.GOODS[g].name + ' for ' + U.fmt(cost) + '.' };
   }
@@ -84,12 +93,13 @@ const Eco = (() => {
     const hungry = fill(p, g) < 0.3 && (D.PORTS[p.kind].eats[g] || 0) > 0;
     s.credits += gain;
     p.stock[g] = Math.min(p.cap[g], p.stock[g] + n / (1 + Paths.mod(s, 'depth')));
-    drop(ship, g, n);
+    drop(ship, g, n, ship.at);
     ship.earned += profit;
-    if (profit > 0) {
+    if (profit > 0) { // judged on the whole visit, so selling one crate at a time earns no more
+      const was = ship.visit, now = ship.visit += profit;
       Paths.stat(s, 'profit', profit);
-      Paths.gain(s, 'trade', Math.min(30, Math.pow(profit, 0.62) * 0.32));
-      s.score += Math.round(Math.sqrt(profit));
+      Paths.gain(s, 'trade', lesson(now) - lesson(was));
+      s.score += Math.round(Math.sqrt(now)) - Math.round(Math.sqrt(was));
     }
     Paths.stat(s, 'sold', n);
     if (hungry) p.mood = U.clamp(p.mood + Math.min(5, n / p.cap[g] * 18), 0, 100);
@@ -97,12 +107,27 @@ const Eco = (() => {
     traded(s, p, ship.at);
     return { ok: true, msg: 'Sold ' + n + ' ' + D.GOODS[g].name + ' for ' + U.fmt(gain) + (profit ? ' (' + (profit > 0 ? '+' : '') + U.fmt(profit) + ')' : '') + '.' };
   }
+  /** What a visit's profit teaches. @param {number} profit @returns {number} */
+  function lesson(profit) { return Math.min(40, Math.pow(profit, 0.62) * 0.32); }
   /** @param {State} s @param {Port} p @param {number} id @returns {void} */
   function traded(s, p, id) { if (!p.trades) Paths.stat(s, 'portsTraded'); p.trades++; note(s, p, id); }
-  /** Remove cargo and tidy its records. @param {Ship} ship @param {GoodId} g @param {number} n @returns {void} */
-  function drop(ship, g, n) {
-    const left = (ship.cargo[g] || 0) - n;
-    if (left > 0) ship.cargo[g] = left; else { delete ship.cargo[g]; delete ship.basis[g]; delete ship.src[g]; }
+  /** Remove cargo and tidy its records. What was bought elsewhere goes first, then gifts, then what this port sold you.
+   *  @param {Ship} ship @param {GoodId} g @param {number} n @param {number} [at] @returns {void} */
+  function drop(ship, g, n, at = -1) {
+    const left = (ship.cargo[g] || 0) - n, src = ship.src[g];
+    if (left <= 0) { delete ship.cargo[g]; delete ship.basis[g]; delete ship.src[g]; return; }
+    const gifts = (ship.cargo[g] || 0) - bought(ship, g);
+    ship.cargo[g] = left;
+    if (!src) return;
+    const take = /** @param {string} id @param {number} most @returns {number} */ (id, most) => {
+      const [have, paid] = src[id], k = Math.min(have, most);
+      if (k >= have) delete src[id]; else src[id] = [have - k, paid * (1 - k / have)];
+      return k;
+    };
+    for (const id of Object.keys(src)) if (+id !== at && n > 0) n -= take(id, n);
+    n -= Math.min(n, gifts);
+    if (n > 0 && src[at]) take(String(at), n);
+    if (!Object.keys(src).length) delete ship.src[g];
   }
 
   /** Data is knowledge, not freight: it sells anywhere, best to those who archive it.
@@ -126,26 +151,26 @@ const Eco = (() => {
 
   /** The best single cargo from a to b for a given hold. Marginal, so it stops
    *  buying where the last unit would no longer pay.
-   *  @param {State} s @param {number} a @param {number} b @param {number} space @param {{ only?: GoodId | null, purse?: number, seen?: boolean }} [o]
+   *  @param {State} s @param {number} a @param {number} b @param {number} space @param {{ only?: GoodId | null, purse?: number, seen?: boolean, ship?: Ship | null }} [o] `ship`: priced as that ship of the player's would really be
    *  @returns {{ good: GoodId, n: number, profit: number } | null} */
   function bestTrade(s, a, b, space, o = {}) {
     const pa = port(s, a), pb = port(s, b);
     if (!pa || !pb || space <= 0) return null;
     let best = null;
-    const edge = (1 - D.TUNE.spread) / (1 + D.TUNE.spread), illegal = s.systems[b >> 4].owner;
+    const illegal = s.systems[b >> 4].owner, deep = o.ship ? 1 + Paths.mod(s, 'depth') : 1;
     for (const g of o.only ? [o.only] : D.GOOD_IDS) {
       if (D.GOODS[g].illegal?.includes(illegal) && !o.only) continue;
-      const base = D.GOODS[g].base;
+      const base = D.GOODS[g].base, pay = o.ship ? terms(s, a, g, 'buy', o.ship) : 1 + D.TUNE.spread, get = o.ship ? terms(s, b, g, 'sell', o.ship) : 1 - D.TUNE.spread, edge = get / pay;
       let ra = fill(pa, g), rb = fill(pb, g);
       if (o.seen && (!pa.seen || !pb.seen)) continue;
       if (curve(rb) * edge <= curve(ra)) continue;
       // The curves cross where curve(rb + n/cb) * edge = curve(ra - n/ca): solve for n.
-      const ca = pa.cap[g], cb = pb.cap[g];
+      const ca = pa.cap[g] * deep, cb = pb.cap[g] * deep;
       let n = Math.floor((ra - rb + Math.log(edge) / LN * -1) / (1 / ca + 1 / cb));
-      n = Math.min(n, space, Math.floor(pa.stock[g]));
+      n = Math.min(n, space, Math.floor(pa.stock[g] * deep));
       if (o.purse !== undefined) n = Math.min(n, Math.floor(o.purse / (base * curve(ra) * 1.1)));
       if (n <= 0) continue;
-      const profit = n * base * (meanCurve(rb, rb + n / cb) * (1 - D.TUNE.spread) - meanCurve(ra, ra - n / ca) * (1 + D.TUNE.spread));
+      const profit = n * base * (meanCurve(rb, rb + n / cb) * get - meanCurve(ra, ra - n / ca) * pay);
       if (!best || profit > best.profit) best = { good: g, n, profit };
     }
     return best && best.profit > 0 ? best : null;
@@ -227,5 +252,5 @@ const Eco = (() => {
     return { ok: true, msg: D.WORKS[w].name + ' built.' };
   }
 
-  return { body, port, fill, curve, meanCurve, price, quote, onShelf, maxBuy, note, buy, sell, drop, dataWorth, sellData, bestTrade, tick, workCost, raise, build };
+  return { body, port, fill, curve, meanCurve, price, quote, bought, onShelf, maxBuy, note, buy, sell, drop, dataWorth, sellData, bestTrade, tick, workCost, raise, build };
 })();

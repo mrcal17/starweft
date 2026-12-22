@@ -31,7 +31,7 @@ const Store = (() => {
   /** @returns {void} */
   function clearRun() { try { box()?.removeItem(KEY.run); } catch { /* nothing to clear */ } }
   /** @returns {boolean} whether a save from the old game is sitting here, untouched */
-  function hasOld() { try { const b = box(); return !!b && Object.keys(b).some(k => /^starweft_(v3|legacy)/.test(k)); } catch { return false; } }
+  function hasOld() { try { const b = box(); return !!b && Object.keys(b).some(k => /^starweft_/.test(k)); } catch { return false; } }
 
   // ---- the chronicle: wider, never stronger ----
   /** @returns {Chronicle} */
@@ -73,9 +73,9 @@ const Store = (() => {
   /** @param {string} text @returns {Partial<Launch> | null} */
   function decode(text) {
     const [seed, mode, archetype, pressure, size, shape, home, fray, ...conditions] = text.trim().split('.');
-    if (!seed || !/^[\w-]{1,32}$/.test(seed) || !['campaign', 'free', 'daily'].includes(mode) || !(archetype in D.ARCHETYPES) || !(pressure in D.PRESSURES) || !(size in D.SIZES) || !['spiral', 'ring', 'clusters', 'disc'].includes(shape) || !['sol', 'wild'].includes(home)) return null;
+    if (!seed || !/^[\w-]{1,32}$/.test(seed) || !['campaign', 'free', 'daily'].includes(mode) || !Object.hasOwn(D.ARCHETYPES, archetype) || !Object.hasOwn(D.PRESSURES, pressure) || !Object.hasOwn(D.SIZES, size) || !['spiral', 'ring', 'clusters', 'disc'].includes(shape) || !['sol', 'wild'].includes(home)) return null;
     if (mode === 'daily' && !/^day-\d{4}-\d\d-\d\d$/.test(seed)) return null;
-    return /** @type {Partial<Launch>} */ ({ seed, mode, archetype, pressure, size, shape, home, fray: fray !== 'calm' || mode !== 'free', conditions: conditions.filter(c => c in D.CONDITIONS).slice(0, 3) });
+    return /** @type {Partial<Launch>} */ ({ seed, mode, archetype, pressure, size, shape, home, fray: fray !== 'calm' || mode !== 'free', conditions: conditions.filter(c => Object.hasOwn(D.CONDITIONS, c)).slice(0, 3) });
   }
 
   return { KEY, saveRun, loadRun, setAside, clearRun, hasOld, chronicle, record, learned, prefs, setPrefs, code, decode };

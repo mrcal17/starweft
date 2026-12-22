@@ -220,7 +220,6 @@ const Game = (() => {
       for (const p of x.pax) if (!s.jobs.some(j => j.id === p.job && j.state === 'active')) bad.push('stowaway on ' + x.name);
     }
     if (!s.over && !s.ships.length) bad.push('no ships and no ending');
-    if (Jobs.active(s).length > Jobs.slots(s)) bad.push('too many contracts');
     return bad;
   }
 

@@ -41,9 +41,13 @@ const Npc = (() => {
     const first = n.met === 0, fresh = first || s.t - n.met > 70, charm = 1 + Math.max(0, ...s.ships.filter(x => x.sys === sys && !x.leg).map(x => Fleet.stats(s, x).charm));
     const hello = line(s, n, n.bond >= 25 ? 'greetFriend' : n.bond <= -20 ? 'greetFoe' : 'greet', { NAME: n.name });
     n.met = s.t || 1;
-    if (!fresh) return { ok: true, say: { npc: n.id, text: hello } };
+    if (!fresh) return { ok: true, say: { npc: n.id, text: line(s, n, 'bye', { NAME: n.name }) } };
     bond(s, n, 3 * charm, first ? 'You introduced yourself.' : undefined);
-    let news = line(s, n, 'gossipNothing');
+    return { ok: true, say: { npc: n.id, text: hello + ' ' + gossip(s, n, sys, s.systems[sys].bodies.some(b => b.port?.works.includes('teahouse')) ? 6 : 1) } };
+  }
+  /** @param {State} s @param {Npc} n @param {number} sys @param {number} tries over tea, people keep going until they think of something @returns {string} */
+  function gossip(s, n, sys, tries) {
+    let news = '';
     const d = U.hops(s.systems, [sys]), near = s.ports.filter(id => { const p = Eco.port(s, id); return p && d[id >> 4] <= 5 && d[id >> 4] >= 1 && s.systems[id >> 4].known >= 1; });
     const roll = U.rnd(s);
     if (roll < 0.45 && near.length) {
@@ -65,7 +69,7 @@ const Npc = (() => {
       const spot = s.systems.filter(y => d[y.id] >= 1 && d[y.id] <= 4 && y.known <= 2).flatMap(y => y.bodies.filter(b => !b.scan && b.sites.some(x => !x.done)))[0];
       if (spot) { const y = s.systems[spot.id >> 4]; if (!y.known) y.known = 1; news = line(s, n, 'gossipSite', { BODY: spot.name, SYS: y.name }); }
     }
-    return { ok: true, say: { npc: n.id, text: hello + ' ' + news } };
+    return news || (tries > 1 ? gossip(s, n, sys, tries - 1) : line(s, n, 'gossipNothing'));
   }
   /** Sound the horn. Anyone in the system may answer. @param {State} s @param {Ship} ship @returns {Result} */
   function honk(s, ship) {
@@ -204,7 +208,10 @@ const Npc = (() => {
       c.path = [next]; c.dest = -1; step(s, c);
       return;
     }
-    if (c.kind === 'colonist') { World.settle(s, c); return; }
+    if (c.kind === 'colonist') {
+      if (World.doomed(s, c.sys)) { c.path = [U.pick(s, sys.links)]; step(s, c); } else World.settle(s, c); // nobody unpacks under a dying star
+      return;
+    }
     if (c.kind === 'whale') {
       if (sys.known >= 2 && U.chance(s, 0.12)) News.say(s, 'whale', 'good', { SYS: sys.name }, c.sys);
       for (const b of sys.bodies) if (b.port) b.port.mood = Math.min(100, b.port.mood + 3);
@@ -237,6 +244,7 @@ const Npc = (() => {
         if (c.path.length) step(s, c); else c.wait = c.kind === 'pirate' ? U.int(s, 70, 200) : U.int(s, 8, 34);
         continue;
       }
+      if (c.until && s.t > c.until) { remove(s, c); continue; } // came for the event, and it is over
       if (c.wait > 0) { c.wait--; continue; }
       decide(s, c);
     }

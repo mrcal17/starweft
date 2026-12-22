@@ -133,13 +133,13 @@ const U = (() => {
     return path.reverse();
   }
   /** Lane hops from one or more sources to everywhere.
-   *  @param {readonly Sys[]} systems @param {readonly number[]} sources @returns {Int32Array} -1 if unreachable */
-  function hops(systems, sources) {
+   *  @param {readonly Sys[]} systems @param {readonly number[]} sources @param {(y: Sys) => boolean} [open] which systems may be passed through @returns {Int32Array} -1 if unreachable */
+  function hops(systems, sources, open) {
     const d = new Int32Array(systems.length).fill(-1);
     const q = sources.slice();
     for (const s of q) d[s] = 0;
     for (let i = 0; i < q.length; i++) {
-      for (const nb of systems[q[i]].links) if (d[nb] < 0) { d[nb] = d[q[i]] + 1; q.push(nb); }
+      for (const nb of systems[q[i]].links) if (d[nb] < 0 && (!open || open(systems[nb]))) { d[nb] = d[q[i]] + 1; q.push(nb); }
     }
     return d;
   }

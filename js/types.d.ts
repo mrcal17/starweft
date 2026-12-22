@@ -38,7 +38,7 @@ interface Rng { rng: number; }
 interface ModTable {
   cargo: number; speed: number; spread: number; sell: number; depth: number;
   survey: number; dataValue: number; odds: number; surveyXp: number;
-  guns: number; shield: number; hull: number; orders: number; salvage: number; escape: number; bounty: number;
+  guns: number; shield: number; hull: number; orders: number; salvage: number; bounty: number;
   jobPay: number; jobTime: number; jobSlots: number; rep: number; mood: number; cheer: number;
   workCost: number; shipCost: number; repair: number; startCredits: number;
   pirates: number; events: number; volatility: number; fraySpeed: number; frayStart: number; passengers: number;
@@ -198,12 +198,14 @@ interface Ship {
   at: number;
   leg: Leg | null; path: number[]; dest: number;
   cargo: Hold; basis: Partial<Record<GoodId, number>>;
-  /** port each good was last bought at: selling it back there never profits */
-  src: Partial<Record<GoodId, number>>; pax: Passenger[]; data: number;
+  /** units bought at each port, and what they cost: a port never pays a profit on its own goods, or counts them as a delivery */
+  src: Partial<Record<GoodId, Record<string, [units: number, paid: number]>>>; pax: Passenger[]; data: number;
   hp: number; mods: ModuleId[]; order: Order | null;
   /** ticks left on a survey/hold in progress */
   busy: number; task: 'survey' | 'hold' | null;
   born: number; trips: number; earned: number; wins: number;
+  /** trade profit made since docking */
+  visit: number;
 }
 interface Captain { name: string; seed: number; trait: string; pronoun: 'she' | 'he' | 'they'; }
 interface Passenger { job: number; name: string; to: number; }
@@ -211,6 +213,8 @@ interface Passenger { job: number; name: string; to: number; }
 interface Craft {
   id: number; kind: CraftKind; faction: FactionId; name: string; npc: string | null; foe: FoeId | null;
   sys: number; leg: Leg | null; path: number[]; dest: number; wait: number; good: GoodId | null; n: number; hp: number; hue: number;
+  /** leaves after this tick */
+  until?: number;
 }
 interface Npc {
   id: string; name: string; pronoun: 'she' | 'he' | 'they' | 'it'; role: NpcRole; faction: FactionId; trait: string; seed: number;
@@ -240,6 +244,8 @@ interface Battle {
   log: string[]; over: null | 'won' | 'lost' | 'fled' | 'truce' | 'gone'; loot: string[];
   /** a nest fight changes the system's fray on victory */
   nest?: boolean;
+  /** a wave of the storm: whatever survives the fight hits the bridge */
+  wave?: boolean;
 }
 
 // -------------------------------------------------------------------- pending

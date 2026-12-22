@@ -42,7 +42,7 @@ const Battle = (() => {
   }
 
   /** @param {State} s @param {Ship} ship
-   *  @param {{ craft?: Craft, foe?: FoeId, faction?: FactionId, nest?: boolean, why: string }} o @returns {Result} */
+   *  @param {{ craft?: Craft, foe?: FoeId, faction?: FactionId, nest?: boolean, wave?: boolean, why: string }} o @returns {Result} */
   function start(s, ship, o) {
     if (s.pending.some(p => p.kind === 'battle')) return { ok: false, msg: 'One fight at a time.' };
     const foe = o.craft?.foe || o.foe || 'corsair', def = D.FOES[foe], npc = o.craft?.npc || null;
@@ -55,7 +55,7 @@ const Battle = (() => {
       sys: ship.sys, ships: [ship.id, ...friends.map(x => x.id)], why: o.why, round: 1,
       me: { shield: Math.round(st.shield * (Paths.mod(s, 'firstLight') ? 0.5 : 1)), escape: 0, patches: 0, hails: 0 },
       them: { hp, max: hp, shield: Math.round(def.shield * grow), guns: Math.round(def.guns * grow), intent: 'fire', n: 0, charged: false },
-      log: [o.why], over: null, loot: [], nest: o.nest,
+      log: [o.why], over: null, loot: [], nest: o.nest, wave: o.wave,
     };
     if (npc) b.log.push(b.name + ': "' + Npc.line(s, s.npcs[npc], 'fightStart') + '"');
     intend(s, b);
@@ -246,6 +246,7 @@ const Battle = (() => {
       } else { b.loot.push(ship.name + ' is gone.'); Fleet.lose(s, ship, b.name + ' at ' + y.name + '.'); }
     } else if (craft) { craft.wait = Math.max(craft.wait, 80); s.seen['wary' + craft.id] = s.t; }
     if (b.over === 'gone' && craft && def.kind === 'pirate') { craft.path = [U.pick(s, y.links)]; craft.wait = 0; }
+    if (b.wave && b.over !== 'won') Story.struck(s, b.foe, U.clamp(b.them.hp / b.them.max, 0.1, 1));
     if (b.over !== 'won' && def.kind === 'law') World.rep(s, b.faction, -3);
     if (b.over === 'won' && def.kind === 'law') World.rep(s, b.faction, -12);
   }

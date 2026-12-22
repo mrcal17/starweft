@@ -37,7 +37,9 @@ a whole run.
 **The Wake** has 13 steps (`Story.STEPS`): look at home, fetch ore, sell it, keep a
 contract, survey a world, land, answer a raider, set a trade loop, choose a charter.
 Each step checks the state of the world, not which button was pressed. It can be
-skipped. The teacher is a recording of the last Guildmaster, Ode.
+skipped, and it lets go by itself after 2,400 ticks or 4,000 credits of profit
+(`D.TUNE.wakeTicks`, `D.TUNE.wakeProfit`), so nobody can farm it while the Fray waits.
+The first ore run always pays. The teacher is a recording of the last Guildmaster, Ode.
 
 **Knots** are goals (`D.KNOTS`, 33 in all). Each act offers some for every strand,
 and any mix counts. A knot gives 1 insight. Most count from the start of the act.
@@ -93,8 +95,10 @@ it goes and how fast.
 - Each system has a level from 0 to 100. At 30 a nest forms. From 60 it can spread.
 - It picks its next target early. You hear which, and when, in the last 12 days
   (`D.TUNE.frayWarn`), or at once with Deep Ear or a Relay you raised, or when somebody
-  in a port tells you. If the source has been pushed
-  under 45 by then, it does not cross.
+  in a port tells you. If the source has been pushed under 45 by then, it does not
+  cross.
+- If it is ever cleared from every system before act 4, it goes quiet and wakes later
+  somewhere else.
 - From 35 it can stop ships that enter. At 100 the ports go silent.
 - It moves faster in later acts and fastest in the storm.
 
@@ -113,7 +117,10 @@ Every strand has an answer:
 - Price follows how full the shelf is, from 2.2 times the base price when empty to
   0.2 when full (`D.TUNE.priceHi`, `D.TUNE.priceLo`). A large order is priced along
   that curve, so it moves the price as it goes. Brokers take 4% (`D.TUNE.spread`).
-- Goods sold back to the port they came from never make a profit.
+- Every unit aboard remembers where it was bought. Goods sold back to the port they
+  came from never make a profit, and a port never counts its own goods as a delivery.
+- Experience and score for profit count the whole visit, so selling one crate at a
+  time earns no more than selling them together.
 - Shine is illegal in Vigil, Helix and Synod space. A cutter may stop a ship that
   carries it. A False Hold hides it.
 - Fuel is paid per lane. A ship with no money still flies.
@@ -129,7 +136,7 @@ Every strand has an answer:
 ## 5. Exploration
 
 - You see systems next to the ones you have visited. Visiting charts a system.
-- Surveying a world takes 30 ticks divided by the ship's survey rating
+- Two ships never read the same world. Surveying a world takes 30 ticks divided by the ship's survey rating
   (`D.TUNE.surveyTicks`). It yields data, which sells at any port. Synod ports pay
   35% more and Helix ports 15% more.
 - A survey can show sites (`Atlas.SITES`, 15 kinds, one of them the Fray nest).
@@ -161,12 +168,14 @@ Every strand has an answer:
 Contracts come from things that are true in the galaxy, such as an empty shelf, an
 unread world or a pirate who is really there. There are 7 kinds (`Jobs.KINDS`): haul,
 relief and passage for trade, survey and recover for explore, bounty and purge for
-combat. You can hold 4 at once (`D.TUNE.jobSlots`).
+combat. You can hold 4 at once (`D.TUNE.jobSlots`). A contract is only offered where a
+ship of yours can reach it through charted systems.
 
 Any contract can be **pledged**. A pledge pays 60% more, moves standing twice as far
 and gives half again the experience. It allows 62% of the time, and breaking it costs
-double. If someone else kills your bounty, or your nest clears by itself, the
-contract ends with no penalty.
+double. If a contract can no longer be kept through no fault of yours, for example
+because someone else took the bounty or read the worlds, or the port went silent, it
+ends with no penalty.
 
 ## 8. Growth
 

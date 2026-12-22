@@ -147,14 +147,14 @@ const Main = (() => {
     // ships
     go: body => { const x = s && Fleet.byId(s, v.ship); if (x) act('go', x.id, +body); },
     run: (body, g, n) => { if (s && act('buy', v.ship, g, +n).ok) act('go', v.ship, +body); },
-    loop: (a, g, b) => { if (!s) return; const back = Eco.bestTrade(s, +b, +a, Fleet.stats(s, /** @type {Ship} */ (Fleet.byId(s, v.ship))).cargo, { seen: true }); act('order', v.ship, { kind: 'loop', i: 0, trips: 0, profit: 0, stops: [{ body: +a, buy: g }, { body: +b, buy: back && back.profit > 0 ? back.good : null }] }); },
+    loop: (a, g, b) => { if (!s) return; const back = Eco.bestTrade(s, +b, +a, Fleet.stats(s, /** @type {Ship} */ (Fleet.byId(s, v.ship))).cargo, { seen: true, ship: Fleet.byId(s, v.ship) }); act('order', v.ship, { kind: 'loop', i: 0, trips: 0, profit: 0, stops: [{ body: +a, buy: g }, { body: +b, buy: back && back.profit > 0 ? back.good : null }] }); },
     loopedit: id => {
       const x = s && Fleet.byId(s, +id);
       if (!s || !x) { ui.loop = null; return; }
       const here = x.at >= 0 && Eco.port(s, x.at)?.seen ? x.at : -1, ports = s.ports.filter(p => s && Eco.port(s, p)?.seen);
       const mine = ports.find(p => s && p >> 4 === s.home && Eco.port(s, p)?.kind === 'mine'), cap = ports.find(p => s && p >> 4 === s.home && Eco.port(s, p)?.kind === 'capital');
       const a = s.story.act === 0 && mine !== undefined ? mine : here >= 0 ? here : ports[0] ?? -1, b = s.story.act === 0 && cap !== undefined ? cap : ports.find(p => p !== a) ?? -1;
-      ui.loop = { a, b, ga: s.story.act === 0 ? 'ORE' : Eco.bestTrade(s, a, b, 20, { seen: true })?.good || '', gb: Eco.bestTrade(s, b, a, 20, { seen: true })?.good || '' };
+      ui.loop = { a, b, ga: s.story.act === 0 ? 'ORE' : Eco.bestTrade(s, a, b, 20, { seen: true, ship: Fleet.byId(s, v.ship) })?.good || '', gb: Eco.bestTrade(s, b, a, 20, { seen: true, ship: Fleet.byId(s, v.ship) })?.good || '' };
     },
     loopset: id => { const l = ui.loop; if (l && act('order', +id, { kind: 'loop', i: 0, trips: 0, profit: 0, stops: [{ body: l.a, buy: l.ga || null }, { body: l.b, buy: l.gb || null }] }).ok) ui.loop = null; },
     orders: id => { ui.sheet = ''; ui.tab = 'market'; pickShip(+id); verbs.loopedit(id); },

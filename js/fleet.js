@@ -20,7 +20,7 @@ const Fleet = (() => {
       guns: Math.round((h.guns + a.guns) * (1 + m('guns') + (t === 'gunner' ? 0.15 : 0))),
       shield: Math.round((h.shield + a.shield) * (1 + m('shield'))),
       survey: (h.survey + a.survey) * (1 + m('survey') + (t === 'nightowl' ? 0.15 : 0)),
-      berths: h.berths + a.berths, escape: a.escape + (t === 'worrier' ? 0.15 : 0) + m('escape'),
+      berths: h.berths + a.berths, escape: a.escape + (t === 'worrier' ? 0.15 : 0),
       mend: a.mend + (t === 'tinkerer' ? 0.5 : 0), hide: a.hide, charm: a.charm + (t === 'storyteller' ? 0.5 : 0), fuel: h.fuel,
     };
   }
@@ -78,7 +78,7 @@ const Fleet = (() => {
     /** @type {Ship} */
     const ship = {
       id: s.nextId++, name: name || (pool.length ? U.pick(s, pool) : 'Thread ' + s.nextId), hull, hue: hue ?? s.launch.hue, captain: captain(s), sys: at >> 4, at, leg: null, path: [], dest: at,
-      cargo: {}, basis: {}, src: {}, pax: [], data: 0, hp: 0, mods: [], order: null, busy: 0, task: null, born: s.t, trips: 0, earned: 0, wins: 0,
+      cargo: {}, basis: {}, src: {}, pax: [], data: 0, hp: 0, mods: [], order: null, busy: 0, task: null, born: s.t, trips: 0, visit: 0, earned: 0, wins: 0,
     };
     ship.hp = stats(s, ship).hp;
     s.ships.push(ship);
@@ -220,7 +220,7 @@ const Fleet = (() => {
     const next = path[1], l = lane(s, ship.sys, next);
     s.credits = Math.max(0, s.credits - Math.round(fuelCost(s, ship, ship.sys, next))); // when broke, the Guild's tab covers it
     ship.leg = { kind: 'lane', from: ship.sys, to: next, t: 0, dur: laneTicks(s, ship, ship.sys, next) };
-    if (l) { l.flow = Math.min(60, l.flow + 6); if (Paths.mod(s, 'breadcrumbs')) l.crumbs = true; }
+    if (l) { l.flow = Math.min(60, l.flow + 6); l.crumbs = true; }
     ship.at = -1; ship.path = path;
   }
 
@@ -283,7 +283,7 @@ const Fleet = (() => {
   }
   /** @param {State} s @param {Ship} ship @returns {void} */
   function dock(s, ship) {
-    ship.leg = null; ship.at = ship.dest; ship.path = []; ship.trips++;
+    ship.leg = null; ship.at = ship.dest; ship.path = []; ship.trips++; ship.visit = 0;
     const b = Eco.body(s, ship.at), p = Eco.port(s, ship.at);
     if (p) {
       Eco.note(s, p, ship.at);
@@ -291,8 +291,7 @@ const Fleet = (() => {
       Jobs.arrive(s, ship);
     }
     const o = ship.order;
-    if (o?.kind === 'scan' && o.body === ship.at) { ship.order = null; survey(s, ship); }
-    else if (o?.kind === 'land' && o.body === ship.at) { ship.order = null; land(s, ship, o.site); }
+    if ((o?.kind === 'scan' || o?.kind === 'land') && o.body === ship.at) run(s, ship); // if something is holding the ship, the order keeps
     else if (o?.kind === 'loop') loopStop(s, ship, o);
     else if (!o) {
       Game.signal({ cue: 'arrive', at: ship.sys });
@@ -308,6 +307,8 @@ const Fleet = (() => {
     if (ship.at < 0) return { ok: false, msg: 'Reach a world first.' };
     if (Eco.body(s, ship.at).scan) return { ok: false, msg: 'Already surveyed.' };
     if (ship.busy) return { ok: false, msg: ship.name + ' is busy.' };
+    const other = s.ships.find(x => x !== ship && x.at === ship.at && x.task === 'survey');
+    if (other) return { ok: false, msg: other.name + ' is already reading it.' };
     ship.task = 'survey'; ship.busy = surveyTicks(s, ship);
     Game.signal({ cue: 'survey' });
     return { ok: true, msg: 'Surveying ' + Eco.body(s, ship.at).name + '.' };
@@ -315,6 +316,7 @@ const Fleet = (() => {
   /** @param {State} s @param {Ship} ship @returns {void} */
   function surveyed(s, ship) {
     const b = Eco.body(s, ship.at), y = s.systems[ship.sys];
+    if (b.scan) return; // somebody published it while you were reading
     b.scan = 1;
     const trait = Atlas.BODY_TRAITS.find(t => t.id === b.trait), sysTrait = Atlas.SYS_TRAITS.find(t => t.id === y.trait);
     const n = Math.round((D.TUNE.dataBase + (trait?.data || 0) + (b.life ? 8 : 0) + y.danger * 14 + (y.wonder ? 40 : 0)) * (1 + (sysTrait?.fx.data || 0) + World.data(s, ship.sys)));
@@ -386,14 +388,14 @@ const Fleet = (() => {
     if (o.kind === 'loop') {
       if (ship.at === o.stops[o.i].body) loopStop(s, ship, o); else go(s, ship, o.stops[o.i].body);
     } else if (o.kind === 'scan') {
-      if (ship.at === o.body) { ship.order = null; survey(s, ship); } else go(s, ship, o.body);
+      if (ship.at === o.body) { ship.order = null; const r = survey(s, ship); if (!r.ok) Game.signal({ toast: ship.name + ': ' + r.msg, at: ship.sys }); } else go(s, ship, o.body);
     } else if (o.kind === 'land') {
       if (ship.at === o.body) { ship.order = null; land(s, ship, o.site); } else go(s, ship, o.body);
     } else if (o.kind === 'patrol') {
       const y = s.systems[o.sys];
       if (ship.sys !== o.sys) { if (y.bodies.length) go(s, ship, (y.bodies.find(b => b.port) || y.bodies[0]).id); return; }
       const foe = threat(s, o.sys);
-      if (foe && ship.hp > stats(s, ship).hp * 0.45) Battle.start(s, ship, { craft: foe, why: ship.name + ' finds ' + foe.name + ' on its watch.' });
+      if (foe && ship.hp > stats(s, ship).hp * 0.45) { Battle.start(s, ship, { craft: foe, why: ship.name + ' finds ' + foe.name + ' on its watch.' }); if (!s.ships.includes(ship)) return; }
       else if (s.t % 40 === 0) y.danger = Math.max(0, Math.round((y.danger - 0.01) * 1000) / 1000);
       if (ship.hp < stats(s, ship).hp * 0.6 && Eco.port(s, ship.at) && s.credits > 200) repair(s, ship);
     } else if (o.kind === 'survey') wander(s, ship);
@@ -402,22 +404,24 @@ const Fleet = (() => {
   function wander(s, ship) {
     if (ship.data > 0 && Eco.port(s, ship.at)) { sellQuiet(s, ship); }
     if (ship.hp < stats(s, ship).hp * 0.5 && Eco.port(s, ship.at) && s.credits > 100) repair(s, ship);
-    const here = s.systems[ship.sys].bodies;
-    if (!Eco.body(s, ship.at).scan) { survey(s, ship); return; }
-    const next = here.filter(b => !b.scan).sort((a, b) => Math.abs(a.orbit - Eco.body(s, ship.at).orbit) - Math.abs(b.orbit - Eco.body(s, ship.at).orbit))[0];
+    const here = s.systems[ship.sys].bodies; // two surveyors never read the same world
+    const open = /** @param {WorldBody} b */ b => !b.scan && !s.ships.some(x => x !== ship && (x.leg ? x.dest === b.id && x.order?.kind === 'survey' : x.at === b.id && x.task === 'survey'));
+    if (open(Eco.body(s, ship.at))) { survey(s, ship); return; }
+    const next = here.filter(open).sort((a, b) => Math.abs(a.orbit - Eco.body(s, ship.at).orbit) - Math.abs(b.orbit - Eco.body(s, ship.at).orbit))[0];
     if (next) { go(s, ship, next.id); return; }
     const d = U.hops(s.systems, [ship.sys]);
     let best = -1, score = Infinity;
     const selling = ship.data >= 160 || ship.hp < stats(s, ship).hp * 0.5;
     for (const y of s.systems) {
       if (y.known < 1 || d[y.id] < 1 || y.fray >= 35) continue;
-      if (selling ? !y.bodies.some(b => Eco.port(s, b.id)) || y.known < 2 : y.known >= 3 || !y.bodies.length || y.bodies.every(b => b.scan)) continue;
+      if (selling ? !y.bodies.some(b => Eco.port(s, b.id)) || y.known < 2 : y.known >= 3 || !y.bodies.some(open)) continue;
       const v = d[y.id] + (threat(s, y.id) ? 3 : 0);
       if (v < score) { score = v; best = y.id; }
     }
+    if (best < 0 && s.systems.some(y => y.known >= 1 && y.fray < 35 && d[y.id] >= 0 && y.bodies.some(b => !b.scan))) { ship.busy = 30; ship.task = 'hold'; return; } // others are on the last of it
     if (best < 0) { ship.order = null; News.add(s, 'you', 'good', ship.name + ' has run out of unknown sky within reach.'); return; }
     const y = s.systems[best];
-    const to = (selling ? y.bodies.find(b => Eco.port(s, b.id)) : null) || y.bodies.find(b => !b.scan) || y.bodies[0];
+    const to = (selling ? y.bodies.find(b => Eco.port(s, b.id)) : null) || y.bodies.find(open) || y.bodies[0];
     if (!go(s, ship, to.id).ok) ship.order = null;
   }
   /** @param {State} s @param {Ship} ship @returns {void} */
@@ -431,15 +435,14 @@ const Fleet = (() => {
     const before = s.credits;
     let sold = 0;
     for (const g of /** @type {GoodId[]} */ (Object.keys(ship.cargo))) {
-      if (ship.src[g] === undefined || ship.src[g] === at) continue; // never sells contract cargo or gifts
-      const n = ship.cargo[g] || 0;
-      if (Eco.sell(s, ship, g, n).ok) sold += n;
+      const n = Eco.bought(ship, g) - Eco.bought(ship, g, at); // never sells gifts, or goods back to their own shelf
+      if (n > 0 && Eco.sell(s, ship, g, n).ok) sold += n;
     }
     if (ship.data) sellQuiet(s, ship);
     if (sold) { o.trips++; Paths.stat(s, 'loopTrips'); if (s.t % 3 === 0) Game.signal({ cue: 'sell' }); }
     const smart = Paths.mod(s, 'smartLoop');
     /** @param {number} from @param {number} dest @param {GoodId | null} want @returns {{ good: GoodId, n: number, profit: number } | null} */
-    const cargo = (from, dest, want) => smart || want ? Eco.bestTrade(s, from, dest, free(s, ship), { only: smart ? null : want, purse: s.credits }) : null;
+    const cargo = (from, dest, want) => smart || want ? Eco.bestTrade(s, from, dest, free(s, ship), { only: smart ? null : want, purse: s.credits, ship }) : null;
     const best = cargo(at, to, stop.buy), then = o.stops[next], after = o.stops[(next + 1) % o.stops.length];
     const fuel = plan(s, ship, to)?.cost || 0, ahead = cargo(to, after.body, then.buy)?.profit || 0;
     const pays = (best?.profit || 0) + ahead * 0.8 > fuel * 2 + 12; // never burn fuel for nothing

@@ -15,12 +15,16 @@ const Fray = (() => {
 
   /** @param {State} s @returns {void} */
   function begin(s) {
-    const d = U.hops(s.systems, [s.home]), far = Math.max(...d);
-    const spots = s.systems.filter(y => !y.wonder && d[y.id] >= Math.min(6, far * 0.45) && d[y.id] <= Math.max(8, far * 0.7) && !y.bodies.some(b => b.port) && y.bodies.length);
     s.fray.name = U.pick(s, NAMES);
     s.fray.temper = U.pick(s, Object.keys(TEMPERS));
-    s.fray.origin = (spots.length ? U.pick(s, spots) : s.systems[d.indexOf(far)]).id;
+    s.fray.origin = lair(s);
     s.fray.wake = 1e9;
+  }
+  /** Somewhere empty, neither next door nor out of reach. @param {State} s @returns {number} */
+  function lair(s) {
+    const d = U.hops(s.systems, [s.home]), far = Math.max(...d);
+    const spots = s.systems.filter(y => !y.wonder && d[y.id] >= Math.min(6, far * 0.45) && d[y.id] <= Math.max(8, far * 0.7) && !y.bodies.some(b => b.port) && y.bodies.length);
+    return (spots.length ? U.pick(s, spots) : s.systems[d.indexOf(far)]).id;
   }
   /** Set the clock. Called when the campaign proper starts. @param {State} s @returns {void} */
   function arm(s) { if (s.fray.on && s.fray.wake > 1e8) s.fray.wake = s.t + Math.round(D.TUNE.frayWake * Math.max(0.3, 1 + Paths.mod(s, 'frayStart'))); }
@@ -110,6 +114,11 @@ const Fray = (() => {
         }
       }
       f.peak = Math.max(f.peak, worst);
+      if (!worst && s.story.act < 4) { // beaten back to nothing: a long quiet, and then somewhere else
+        f.woken = false; f.next = null; f.origin = lair(s); f.wake = s.t + Math.round(D.TUNE.frayWake * 0.6);
+        News.add(s, 'fray', 'good', 'There is no Fray anywhere on the chart. People are saying so quietly, in case it hears.', s.home);
+        return;
+      }
       if (!f.next) choose(s);
     }
     if (f.next && f.next.at - s.t <= D.TUNE.frayWarn) f.next.told = true;

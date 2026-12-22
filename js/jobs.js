@@ -26,6 +26,31 @@ const Jobs = (() => {
   /** System a job points at. @param {Job} j @returns {number} */
   function where(j) { return j.kind === 'survey' || j.kind === 'bounty' || j.kind === 'purge' ? j.target : j.target >> 4; }
 
+  /** @param {Sys} y @returns {boolean} somewhere the player's ships can be sent */
+  const charted = y => y.known >= 1;
+  /** Why a contract can no longer be kept through no fault of yours, or nothing.
+   *  @param {State} s @param {Job} j @returns {string} */
+  function moot(s, j) {
+    if (j.kind === 'survey') return s.systems[j.target].bodies.filter(b => !b.scan).length < (j.state === 'offer' ? j.need : 1) ? 'it has been read already' : '';
+    if (j.kind === 'recover') return Eco.body(s, j.target).sites.some(x => !x.done && x.kind !== 'nest') ? '' : 'somebody has been there already';
+    if (j.kind === 'purge') return s.systems[j.target].bodies.some(b => b.sites.some(x => x.kind === 'nest' && !x.done)) ? '' : 'the nest is gone';
+    if (j.kind === 'bounty') return s.crafts.some(c => c.id === j.craft) ? '' : 'someone else got there first';
+    if (!Eco.port(s, j.target)) return 'there is nobody left there to keep it for';
+    return j.kind === 'passage' && !Eco.port(s, j.from) && !s.ships.some(x => x.pax.some(p => p.job === j.id)) ? 'the port went quiet before anyone could board' : '';
+  }
+  /** Close a contract without blame. @param {State} s @param {Job} j @param {string} [why] @returns {void} */
+  function release(s, j, why) {
+    if (why && j.state === 'active') Game.signal({ toast: j.title + ': ' + why + '. No harm done.', tone: 'odd' });
+    j.state = 'gone'; j.due = s.t;
+    tidy(s, j);
+  }
+  /** Whoever was waiting on a contract stops waiting. @param {State} s @param {Job} j @returns {void} */
+  function tidy(s, j) {
+    for (const x of s.ships) x.pax = x.pax.filter(p => p.job !== j.id);
+    const c = j.craft >= 0 && s.crafts.find(x => x.id === j.craft);
+    if (c) Npc.remove(s, c);
+  }
+
   /** Nearest port that could plausibly fill an order for `good`, by lanes from
    *  the buyer. Contracts are only written when this exists.
    *  @param {State} s @param {number} to @param {GoodId} good @param {Int32Array} d @returns {{ id: number, hops: number } | null} */
@@ -58,12 +83,13 @@ const Jobs = (() => {
   function write(s, from, kind) {
     const p = Eco.port(s, from);
     if (!p) return null;
-    const y = s.systems[from >> 4], d = U.hops(s.systems, [y.id]);
+    const y = s.systems[from >> 4], d = U.hops(s.systems, [y.id], charted);
+    if (!charted(y) || !s.ships.some(x => d[x.sys] >= 0)) return null; // nobody of yours could get there to help
     const big = Math.max(...s.ships.map(x => Fleet.stats(s, x).cargo)), rich = 1 + Paths.totalRank(s) * 0.02;
     if (kind === 'haul' || kind === 'relief') {
       const eats = /** @type {GoodId[]} */ (Object.keys(D.PORTS[p.kind].eats)).filter(g => D.GOODS[g].cls !== 'rare');
       if (kind === 'relief') { if (!eats.includes('MEDS')) eats.push('MEDS'); if (!eats.includes('FOOD')) eats.push('FOOD'); }
-      const good = U.weighted(s, eats, g => { const r = Eco.fill(p, g); return offers(s).concat(active(s)).some(j => j.target === from && j.good === g) ? 0 : kind === 'relief' ? (g === 'FOOD' || g === 'MEDS' || g === 'FUEL' ? 1 - r : 0) : Math.max(0, 0.42 - r); });
+      const good = U.weighted(s, eats, g => { const r = Eco.fill(p, g); return offers(s).concat(active(s)).some(j => j.target === from && j.good === g) ? 0 : kind === 'relief' ? (r < 0.6 && !D.PORTS[p.kind].makes[g] && (g === 'FOOD' || g === 'MEDS' || g === 'FUEL') ? 1 - r : 0) : Math.max(0, 0.42 - r); });
       if (!good) return null;
       const src = source(s, from, good, d);
       if (!src) return null;
@@ -90,14 +116,14 @@ const Jobs = (() => {
       return offer(s, { kind, from, target: t.id, need, hops: d[t.id], pay: (60 + need * 48 + d[t.id] * 32 + t.danger * 150) * rich, title: 'Read ' + t.name, brief: 'Survey ' + U.plural(need, 'world') + ' at ' + t.name + ', ' + U.plural(d[t.id], 'lane') + ' out. The old charts disagree with each other.' });
     }
     if (kind === 'recover') {
-      const spots = s.systems.filter(t => t.known >= 1 && d[t.id] <= 6 && t.fray < 40).flatMap(t => t.bodies.filter(b => b.sites.some(x => !x.done && x.kind !== 'nest') && !s.jobs.some(j => j.state !== 'gone' && j.kind === 'recover' && j.target === b.id)));
+      const spots = s.systems.filter(t => t.known >= 1 && d[t.id] >= 0 && d[t.id] <= 6 && t.fray < 40).flatMap(t => t.bodies.filter(b => b.sites.some(x => !x.done && x.kind !== 'nest') && !s.jobs.some(j => j.state !== 'gone' && j.kind === 'recover' && j.target === b.id)));
       if (!spots.length) return null;
       const b = U.pick(s, spots), hops = d[b.id >> 4], site = /** @type {Site} */ (b.sites.find(x => !x.done && x.kind !== 'nest'));
       const what = U.pick(s, ['a family bible', 'a flight recorder', 'a crate of letters', 'a brass bell', 'the third key', 'a seed vault drawer', 'a very old kettle', 'the original survey', 'a wedding ring', 'an unposted parcel']);
       return offer(s, { kind, from, target: b.id, need: 1, hops, pay: (180 + hops * 42) * rich, title: 'Something left at ' + b.name, brief: 'Somebody left ' + what + ' at the ' + site.name.toLowerCase() + ' on ' + b.name + '. Survey the world, land, bring it back into the story.' });
     }
     if (kind === 'bounty') {
-      const spots = s.systems.filter(t => t.known >= 1 && d[t.id] >= 1 && d[t.id] <= 6 && t.id !== s.home && World.danger(s, t.id) > 0.05 && !s.crafts.some(c => c.npc && c.sys === t.id));
+      const spots = s.systems.filter(t => t.known >= 1 && d[t.id] >= 1 && d[t.id] <= 6 && t.bodies.length && t.id !== s.home && World.danger(s, t.id) > 0.05 && !s.crafts.some(c => c.npc && c.sys === t.id));
       if (!spots.length) return null;
       const t = /** @type {Sys} */ (U.weighted(s, spots, x => World.danger(s, x.id) / d[x.id])), tough = U.clamp((Paths.rank(s, 'combat') - 0.5) / 4 + U.range(s, -0.2, 0.25), 0, 1);
       const foe = /** @type {FoeId} */ (tough > 0.62 ? 'reaver' : tough > 0.25 ? 'raider' : 'corsair'), id = 'o' + s.nextId++;
@@ -108,7 +134,7 @@ const Jobs = (() => {
       const hops = d[t.id], pay = ({ corsair: 260, raider: 480, reaver: 950 })[/** @type {'corsair'} */ (foe)] * (1 + Paths.mod(s, 'bounty')) + hops * 60;
       return offer(s, { kind, from, target: t.id, need: 1, craft: craft.id, hops, rep: 5, pay: pay * rich, title: 'Wanted: ' + n.name, brief: 'A ' + D.FOES[foe].name.toLowerCase() + ', last seen at ' + t.name + ', ' + U.plural(hops, 'lane') + ' out. ' + D.FOES[foe].desc });
     }
-    const spots = s.systems.filter(t => t.fray >= 30 && t.known >= 1 && d[t.id] <= 9 && t.bodies.some(b => b.sites.some(x => x.kind === 'nest' && !x.done)) && !s.jobs.some(j => j.state !== 'gone' && j.kind === 'purge' && j.target === t.id));
+    const spots = s.systems.filter(t => t.fray >= 30 && d[t.id] >= 0 && d[t.id] <= 9 && t.bodies.some(b => b.sites.some(x => x.kind === 'nest' && !x.done)) && !s.jobs.some(j => j.state !== 'gone' && j.kind === 'purge' && j.target === t.id));
     if (!spots.length) return null;
     const t = spots.reduce((a, b) => d[b.id] < d[a.id] ? b : a);
     return offer(s, { kind: 'purge', from, target: t.id, need: 1, hops: d[t.id], rep: 6, pay: (340 + t.fray * 4 + d[t.id] * 40) * rich, title: 'Clear the nest at ' + t.name, brief: 'The Fray has knotted at ' + t.name + '. Survey the world it sits on, then go in armed.' });
@@ -117,7 +143,7 @@ const Jobs = (() => {
   /** @param {State} s @returns {void} keep the boards stocked near the player */
   function restock(s) {
     if (offers(s).length >= D.TUNE.jobOffers) return;
-    const d = Npc.interest(s), open = s.ports.filter(id => Eco.port(s, id) && s.systems[id >> 4].known >= 1 && d[id >> 4] >= 0 && d[id >> 4] <= 5);
+    const d = U.hops(s.systems, s.ships.map(x => x.sys), charted), open = s.ports.filter(id => Eco.port(s, id) && s.systems[id >> 4].known >= 1 && d[id >> 4] >= 0 && d[id >> 4] <= 5);
     if (!open.length) return;
     const from = /** @type {number} */ (U.weighted(s, open, id => (1 + (100 - /** @type {Port} */ (Eco.port(s, id)).mood) / 60) / (1 + d[id >> 4]) / (1 + offers(s).filter(j => j.from === id).length * 2)));
     const lean = Paths.dominant(s), fr = s.systems[from >> 4].fray;
@@ -133,18 +159,19 @@ const Jobs = (() => {
 
   /** @param {State} s @param {Job} j @param {boolean} pledged @returns {number} ticks allowed */
   function allowance(s, j, pledged) {
-    const d = U.hops(s.systems, [where(j)]), near = Math.min(...s.ships.map(x => Math.max(0, d[x.sys])));
+    const d = U.hops(s.systems, [where(j)], charted), near = Math.min(12, ...s.ships.map(x => d[x.sys]).filter(n => n >= 0));
     const legs = near + (j.kind === 'haul' || j.kind === 'relief' ? j.hops * 2 : j.hops), work = j.kind === 'survey' ? j.need * 26 : j.kind === 'recover' ? 40 : 30;
     return Math.round((130 + legs * 46 + work) * Math.max(0.4, 1 + Paths.mod(s, 'jobTime')) * (pledged ? 0.62 : 1));
   }
+  /** Small Table: what the asking port's mood does to the pay, settled when you accept. @param {State} s @param {Job} j @returns {number} */
+  function table(s, j) { const p = Eco.port(s, j.from); return Paths.mod(s, 'smallTable') && p ? p.mood < 45 ? 2 : p.mood > 70 ? 0.8 : 1 : 1; }
   /** What a contract would pay if kept now. @param {State} s @param {Job} j @returns {number} */
   function worth(s, j) {
     let k = 1 + Paths.mod(s, 'jobPay');
     if (j.pledged) k *= 1.6;
     if (Paths.mod(s, 'chain')) k *= 1 + Math.min(0.5, s.streak * 0.1);
     if (Paths.mod(s, 'ghostManifest')) k *= j.hops >= 5 ? 1.7 : j.hops < 2 ? 0.67 : 1;
-    const p = Eco.port(s, j.from);
-    if (Paths.mod(s, 'smallTable') && p) k *= p.mood < 45 ? 2 : p.mood > 70 ? 0.8 : 1;
+    if (j.state === 'offer') k *= table(s, j);
     if (Paths.mod(s, 'fifthSeal') && (s.stats.jobsKept + 1) % 5 === 0) k *= 3;
     return Math.round(j.pay * k);
   }
@@ -153,8 +180,9 @@ const Jobs = (() => {
   function accept(s, id, pledged) {
     const j = byId(s, id);
     if (!j || j.state !== 'offer') return { ok: false, msg: 'That offer is gone.' };
+    if (moot(s, j)) { const why = moot(s, j); release(s, j); return { ok: false, msg: 'Too late: ' + why + '.' }; }
     if (active(s).length >= slots(s)) return { ok: false, msg: 'You can hold ' + U.plural(slots(s), 'contract') + ' at a time.' };
-    j.pledged = pledged; j.state = 'active'; j.due = s.t + allowance(s, j, pledged);
+    j.pay = Math.round(j.pay * table(s, j)); j.pledged = pledged; j.state = 'active'; j.due = s.t + allowance(s, j, pledged);
     Game.signal({ cue: 'job' });
     for (const x of s.ships) if (x.at === j.from) board(s, x);
     for (const x of s.ships) if (x.at >= 0) deliver(s, x);
@@ -173,10 +201,11 @@ const Jobs = (() => {
   function deliver(s, ship) {
     for (const j of active(s)) {
       if ((j.kind === 'haul' || j.kind === 'relief') && j.target === ship.at && j.good) {
-        const n = Math.min(j.need - j.done, ship.cargo[j.good] || 0), p = Eco.port(s, ship.at);
-        if (n <= 0 || !p) continue;
+        const own = Eco.bought(ship, j.good, ship.at), n = Math.min(j.need - j.done, (ship.cargo[j.good] || 0) - own), p = Eco.port(s, ship.at);
+        if (!p) continue;
+        if (n <= 0) { if (own) Game.signal({ toast: p.name + ' will not count its own ' + D.GOODS[j.good].name.toLowerCase() + '. It has to come from somewhere else.', tone: 'odd' }); continue; }
         const cost = n * (ship.basis[j.good] || 0); // handed over once, never also sold
-        Eco.drop(ship, j.good, n);
+        Eco.drop(ship, j.good, n, ship.at);
         p.stock[j.good] = Math.min(p.cap[j.good], p.stock[j.good] + n);
         j.done += n; ship.earned -= Math.round(cost);
         if (j.done >= j.need) keep(s, j, ship); else Game.signal({ cue: 'sell', toast: 'Delivered ' + n + '. ' + (j.need - j.done) + ' to go.', tone: 'good' });
@@ -215,7 +244,7 @@ const Jobs = (() => {
   }
   /** @param {State} s @param {Job} j @param {string} why @returns {void} */
   function breakIt(s, j, why) {
-    for (const x of s.ships) x.pax = x.pax.filter(p => p.job !== j.id);
+    tidy(s, j);
     j.due = s.t;
     if (Paths.mod(s, 'guildGrace') && s.stats.jobsBroken % 3 === 0) {
       j.state = 'gone'; Paths.stat(s, 'jobsBroken');
@@ -258,17 +287,16 @@ const Jobs = (() => {
   function tick(s) {
     if (s.t % 5 !== 0) return;
     for (const j of s.jobs) {
-      if (j.state === 'active') {
-        if (j.kind === 'bounty' && !s.crafts.some(c => c.id === j.craft)) { j.state = 'gone'; j.due = s.t; Game.signal({ toast: 'Someone else got to ' + j.title.replace('Wanted: ', '') + ' first. No harm done.', tone: 'odd' }); }
-        else if (j.kind === 'purge' && s.systems[j.target].fray < 15) { j.state = 'gone'; j.due = s.t; Game.signal({ toast: j.title + ': it cleared on its own. No harm done.', tone: 'odd' }); }
-        else if ((j.kind === 'haul' || j.kind === 'relief' || j.kind === 'passage') && !Eco.port(s, j.target)) { j.state = 'gone'; j.due = s.t; for (const x of s.ships) x.pax = x.pax.filter(p => p.job !== j.id); Game.signal({ toast: j.title + ': there is nobody left there to keep it for.', tone: 'bad' }); }
-        else if (s.t > j.due) breakIt(s, j, 'Out of time.');
-      } else if (j.state === 'offer' && s.t > j.ttl) {
-        j.state = 'gone'; j.due = s.t - 500;
-        if (j.craft >= 0) { const c = s.crafts.find(x => x.id === j.craft); if (c) Npc.remove(s, c); }
-      }
+      if (j.state !== 'active' && j.state !== 'offer') continue;
+      const why = moot(s, j);
+      if (why) release(s, j, why);
+      else if (j.state === 'offer') { if (s.t > j.ttl) release(s, j); }
+      else if (s.t > j.due) breakIt(s, j, 'Out of time.');
     }
-    if (s.t % 100 === 0) s.jobs = s.jobs.filter(j => j.state === 'offer' || j.state === 'active' || s.t - j.due < 600);
+    if (s.t % 100 === 0) {
+      s.jobs = s.jobs.filter(j => j.state === 'offer' || j.state === 'active' || s.t - j.due < 600);
+      for (const id of Object.keys(s.npcs)) { const n = s.npcs[id]; if (n.role === 'outlaw' && n.craft < 0 && !n.met && !n.bond) delete s.npcs[id]; } // nobody you ever met
+    }
     if (s.story.act > 0 && s.t % 10 === 0) restock(s);
   }
 

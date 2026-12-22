@@ -226,12 +226,14 @@ const World = (() => {
     if (def.target.startsWith('port') && (body < 0 || !Eco.port(s, body))) body = s.systems[sys].bodies.find(b => Eco.port(s, b.id))?.id ?? -1;
     if (def.target.startsWith('port') && body < 0) return false;
     const c = { sys, body, ship: -1, npc: null, site: -1 };
-    s.events.push({ id: s.nextId++, def: id, sys, body, sector: s.systems[sys].sector, from: s.t, until: s.t + U.int(s, def.dur[0], def.dur[1]) });
+    const until = s.t + U.int(s, def.dur[0], def.dur[1]);
+    s.events.push({ id: s.nextId++, def: id, sys, body, sector: s.systems[sys].sector, from: s.t, until });
     s.seen['ev_' + id] = s.t;
     News.add(s, 'world', def.tone, U.fill(def.headline, vars(s, c)), sys);
     if (def.fx.spawn) for (let i = 0; i < def.fx.spawn.n; i++) {
       const k = def.fx.spawn.kind;
-      Npc.spawn(s, k, sys, k === 'pirate' ? { foe: U.chance(s, 0.4) ? 'raider' : 'corsair', faction: 'severed', hue: 8, wait: U.int(s, 80, 220) } : k === 'frayling' ? { foe: 'frayling', name: 'Loose thread' } : { dest: body });
+      Npc.spawn(s, k, sys, k === 'pirate' ? { foe: U.chance(s, 0.4) ? 'raider' : 'corsair', faction: 'severed', hue: 8, wait: U.int(s, 80, 220) } : k === 'frayling' ? { foe: 'frayling', name: 'Loose thread' } : { dest: body }).until = until + 150;
+      if (k === 'colonist' && def.fx.onEnd === 'found') s.crafts[s.crafts.length - 1].wait = until - s.t + 20; // they unpack when it is over
     }
     if (def.fx.job) { const at = body >= 0 ? body : s.ports.find(p => Eco.port(s, p) && (p >> 4 === sys || s.systems[sys].links.includes(p >> 4))); if (at !== undefined) Jobs.write(s, at, def.fx.job); }
     if (s.systems[sys].known >= 1) Game.signal({ cue: 'news', at: sys, tone: def.tone, toast: U.fill(def.headline, vars(s, c)) });
@@ -262,6 +264,8 @@ const World = (() => {
     });
     Game.signal({ cue: 'alarm', at: y.id });
   }
+  /** @param {State} s @param {number} sys @returns {boolean} */
+  function doomed(s, sys) { return s.events.some(e => e.sys === sys && eventDef(e.def).fx.onEnd === 'nova'); }
   /** Colonists arrive somewhere empty and stay. @param {State} s @param {Craft} c @returns {void} */
   function settle(s, c) {
     const y = s.systems[c.sys], spot = y.bodies.filter(b => !b.port && b.type !== 'relic').sort((a, b) => D.BODIES[b.type].hab - D.BODIES[a.type].hab)[0];
@@ -286,5 +290,5 @@ const World = (() => {
     if (at) begin(s, def.id, at.sys, at.body);
   }
 
-  return { eventDef, vignetteDef, shifts, danger, speed, data, closed, warded, holds, rep, fragment, befriend, apply, vars, present, maybe, expedition, locked, chances, choose, begin, settle, tick };
+  return { eventDef, vignetteDef, shifts, danger, speed, data, closed, warded, holds, rep, fragment, befriend, apply, vars, present, maybe, expedition, locked, chances, choose, begin, doomed, settle, tick };
 })();

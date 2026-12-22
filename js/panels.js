@@ -227,7 +227,7 @@ const Panels = (() => {
     for (const id of s.ports) {
       const p = Eco.port(s, id);
       if (!p?.seen || id === x.at || d[id >> 4] < 0 || d[id >> 4] > 6) continue;
-      const t = Eco.bestTrade(s, x.at, id, Fleet.stats(s, x).cargo, { seen: true });
+      const t = Eco.bestTrade(s, x.at, id, Fleet.stats(s, x).cargo, { seen: true, ship: x });
       if (t && t.profit > 15) best.push({ id, t, v: t.profit / (30 + d[id >> 4] * 24) });
     }
     best.sort((a, b) => b.v - a.v);

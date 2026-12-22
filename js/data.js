@@ -150,7 +150,7 @@ const D = (() => {
       first: 'Read the nearest unknown world, then sell what you learned.', mods: { firstFruits: 1, survey: 0.25, cargo: -0.25 },
     },
     stationwright: {
-      name: 'Stationwright', icon: '▦', strand: 'trade', hull: 'sparrow', credits: 1500, cargo: { ALLOY: 12 },
+      name: 'Stationwright', icon: '▦', strand: 'trade', hull: 'sparrow', credits: 1650, cargo: { ALLOY: 8 },
       bend: 'Every third contract kept leaves something standing: a free Work at that port.', liability: 'You are paid in gratitude: contracts pay 15% less.',
       first: 'Carry alloy to a place that needs a permanent answer.', mods: { imprint: 1, workCost: -0.3, jobPay: -0.15 },
     },
@@ -215,7 +215,7 @@ const D = (() => {
     tractor:   { name: 'Salvage Rights',  strand: 'combat',  ring: 2, slot: 1, cost: 2, desc: '+60% salvage, and bounties pay a third more.', mods: { salvage: 0.6, bounty: 0.34 } },
     drill:     { name: 'Drilled Crews',   strand: 'combat',  ring: 3, slot: 0, cost: 3, desc: 'One more order every round of battle.', mods: { orders: 1 } },
     plating:   { name: 'Spaced Plating',  strand: 'combat',  ring: 3, slot: 1, cost: 3, desc: '+35% hull, and repairs cost half.', mods: { hull: 0.35, repair: -0.5 } },
-    loomlight: { name: 'Loomlight',       strand: 'combat',  ring: 4, slot: 0, cost: 4, desc: 'Purging a nest also cleanses every neighbouring system.', mods: { loomlight: 1 } },
+    loomlight: { name: 'Loomlight',       strand: 'combat',  ring: 4, slot: 0, cost: 4, desc: 'Purging a nest also takes 60 off the Fray in every neighbouring system.', mods: { loomlight: 1 } },
   };
 
   /** Charters are drafted one of three and bend a rule. Each has a catch.
@@ -230,13 +230,13 @@ const D = (() => {
     firstFruits:   { name: 'First Fruits',   strand: 'explore', line: 'The first survey of a world brings home six units of what it holds.', catch: 'Survey data sells for 20% less.', mods: { firstFruits: 1, dataValue: -0.2 } },
     nameTheDark:   { name: 'Name the Dark',  strand: 'explore', line: 'Charting a system earns an extra 60 credits and double experience.', catch: 'Ships cost 15% more. Reputation has a price.', mods: { surveyXp: 1, shipCost: 0.15 } },
     scabwork:      { name: 'Scabwork',       strand: 'combat',  line: 'Winning a fight mends 35% of your hull.', catch: 'Maximum hull is 15% lower.', mods: { scabwork: 1, hull: -0.15 } },
-    openHand:      { name: 'Open Hand',      strand: 'combat',  line: 'A foe below half hull always accepts a hail, and tells its friends you were fair.', catch: 'Salvage is 25% lower.', mods: { openHand: 1, salvage: -0.25 } },
+    openHand:      { name: 'Open Hand',      strand: 'combat',  line: 'A pirate below half hull always accepts a hail, and tells its friends you were fair.', catch: 'Salvage is 25% lower.', mods: { openHand: 1, salvage: -0.25 } },
     firstLight:    { name: 'First Light',    strand: 'combat',  line: 'Two extra orders in the first round of every fight.', catch: 'Shields start at half.', mods: { firstLight: 1 } },
-    longWatch:     { name: 'The Long Watch', strand: 'combat',  line: 'An armed ship at rest keeps pirates out of its system and every neighbour.', catch: 'Armed ships cost double to move.', mods: { longWatch: 1 } },
+    longWatch:     { name: 'The Long Watch', strand: 'combat',  line: 'An armed ship at rest keeps pirates off your ships in its system and every neighbour.', catch: 'Armed ships cost double to move.', mods: { longWatch: 1 } },
     guildGrace:    { name: 'Guild Grace',    strand: 'any',     line: 'One broken contract in three is quietly forgiven.', catch: 'Contracts pay 10% less.', mods: { guildGrace: 1, jobPay: -0.1 } },
     fifthSeal:     { name: 'The Fifth Seal', strand: 'any',     line: 'Every fifth contract kept pays triple.', catch: 'You may hold one fewer at a time.', mods: { fifthSeal: 1, jobSlots: -1 } },
     slowWeave:     { name: 'Slow Weave',     strand: 'any',     line: 'Contracts allow 50% more time.', catch: 'Your ships fly 8% slower.', mods: { jobTime: 0.5, speed: -0.08 } },
-    mutualSpares:  { name: 'Mutual Spares',  strand: 'any',     line: 'Ships in the same port mend for free.', catch: 'Works cost 20% more.', mods: { mutualSpares: 1, workCost: 0.2 } },
+    mutualSpares:  { name: 'Mutual Spares',  strand: 'any',     line: 'Your ships mend for free at every port they dock at.', catch: 'Works cost 20% more.', mods: { mutualSpares: 1, workCost: 0.2 } },
     smallTable:    { name: 'Small Table',    strand: 'any',     line: 'Unhappy ports pay double for contracts.', catch: 'Happy ones pay a fifth less.', mods: { smallTable: 1 } },
     commonHold:    { name: 'Common Hold',    strand: 'any',     line: 'Every delivery lifts a port\'s mood twice as far.', catch: 'Holds are 10% smaller.', mods: { cheer: 1, cargo: -0.1 } },
   };
@@ -324,7 +324,8 @@ const D = (() => {
     jobSlots: 4, jobOffers: 26,
     craft: 0.55, craftMax: 130, pirateEvery: 46,
     intercept: 0.2,
-    frayWake: 1500, frayGrow: 0.9, fraySpread: 420, fraySeed: 14, frayWarn: 120,
+    frayWake: 1500, frayGrow: 0.9, fraySpread: 280, fraySeed: 14, frayWarn: 120,
+    wakeTicks: 2400, wakeProfit: 4000, // the tutorial lets go of anyone who lingers
     charterEvery: 4,         // free play: total ranks between drafts
     dailyTicks: 2400,
   };

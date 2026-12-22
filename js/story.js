@@ -15,7 +15,7 @@ const Story = (() => {
   const STEPS = [
     { id: 'wake',    title: 'Look at home',        goal: 'Open the home system',                      done: s => !!s.flags.looked || s.ships.some(x => x.trips > 0), at: s => homePort(s, 'capital') },
     { id: 'belt',    title: 'Go to the Belt',      goal: 'Send your ship to the mine',                done: s => s.stats.sold > 0 || s.ships.some(x => x.at === homePort(s, 'mine') || (x.cargo.ORE || 0) > 0), at: s => homePort(s, 'mine') },
-    { id: 'buy',     title: 'Fill the hold',       goal: 'Buy ore',                                   done: s => s.stats.sold > 0 || s.ships.some(x => (x.cargo.ORE || 0) >= 5), at: s => homePort(s, 'mine') },
+    { id: 'buy',     title: 'Fill the hold',       goal: 'Buy ore',                                   done: s => s.stats.sold > 0 || s.ships.some(x => (x.cargo.ORE || 0) >= Math.min(5, (x.cargo.ORE || 0) + Fleet.free(s, x)) && !!x.cargo.ORE), at: s => homePort(s, 'mine') },
     { id: 'home',    title: 'Bring it home',       goal: 'Fly the ore to the capital',                done: s => s.stats.sold > 0 || s.ships.some(x => x.at === homePort(s, 'capital') && (x.cargo.ORE || 0) > 0), at: s => homePort(s, 'capital') },
     { id: 'sell',    title: 'Sell it',             goal: 'Sell the ore',                              done: s => s.stats.sold > 0, at: s => homePort(s, 'capital') },
     { id: 'job',     title: 'Make a promise',      goal: 'Accept a contract',                         done: s => Jobs.active(s).length > 0 || s.stats.jobsKept > 0, enter: s => stageJob(s) },
@@ -57,6 +57,14 @@ const Story = (() => {
     else if (!s.charters.length) Paths.draft(s, 'The Guild keeps a drawer of charters nobody has asked for in a century.');
     if (act === 1 || act === 5) for (let i = 0; i < 12; i++) Jobs.restock(s);
     Game.signal({ cue: 'knot' });
+  }
+  /** What is left of a wave reaches the bridge. @param {State} s @param {FoeId} foe @param {number} share 0..1 of it still standing @returns {void} */
+  function struck(s, foe, share) {
+    const st = s.story.storm;
+    if (!st) return;
+    st.hold -= (foe === 'selvage' ? 20 : 12) * share;
+    News.add(s, 'fray', 'bad', D.FOES[foe].name + ' struck the Lattice' + (share < 1 ? ', what was left of it.' : ' with nobody in the way.'), s.story.lattice);
+    Game.signal({ cue: 'hit', tone: 'bad', toast: D.FOES[foe].name + ' strikes the Lattice.' });
   }
   /** Leave the tutorial, wherever it is, in a fair state. @param {State} s @returns {Result} */
   function skip(s) {
@@ -176,8 +184,8 @@ const Story = (() => {
       s.flags.waves = w + 1;
       const last = w === WAVES.length - 1, foe = /** @type {FoeId} */ (last ? 'selvage' : w ? 'weaver' : 'frayling');
       const here = s.ships.filter(x => x.sys === s.story.lattice && !x.leg).sort((a, b) => Fleet.stats(s, b).guns - Fleet.stats(s, a).guns)[0];
-      if (here && Fleet.stats(s, here).guns >= 12) Battle.start(s, here, { foe, why: last ? 'The edge of the cloth arrives, folding as it comes.' : 'It comes down the lane in one piece.' });
-      else { st.hold -= last ? 20 : 12; News.add(s, 'fray', 'bad', D.FOES[foe].name + ' struck the Lattice with nobody armed in the way.', s.story.lattice); Game.signal({ cue: 'hit', tone: 'bad', toast: D.FOES[foe].name + ' strikes the Lattice.' }); }
+      if (here && Fleet.stats(s, here).guns >= 12) Battle.start(s, here, { foe, wave: true, why: last ? 'The edge of the cloth arrives, folding as it comes.' : 'It comes down the lane in one piece.' });
+      else struck(s, foe, 1);
     }
     if (st.hold <= 0) { end(s, false, 'storm', {}); return; }
     if (s.t < st.until) return;
@@ -263,15 +271,21 @@ const Story = (() => {
   /** @param {State} s @returns {void} */
   function tick(s) {
     if (s.story.act === 4) storm(s);
+    if (s.story.act === 0 && (s.t > D.TUNE.wakeTicks || s.stats.profit > D.TUNE.wakeProfit)) { skip(s); Game.signal({ toast: 'The recording clicks off. You plainly know the way from here.', tone: 'good' }); }
     if (s.launch.mode === 'daily' && s.t >= D.TUNE.dailyTicks) end(s, true, 'daily', {});
     check(s);
   }
   /** @param {State} s @returns {void} */
   function begin(s) {
-    if (s.launch.mode === 'campaign' && s.launch.tutorial) { s.story.act = 0; return; }
+    if (s.launch.mode === 'campaign' && s.launch.tutorial) {
+      s.story.act = 0;
+      const mine = Eco.port(s, homePort(s, 'mine')), capital = Eco.port(s, homePort(s, 'capital')); // the first trade anyone makes here must pay
+      if (mine && capital) { mine.stock.ORE = Math.round(mine.cap.ORE * 0.92); capital.stock.ORE = Math.round(capital.cap.ORE * 0.08); }
+      return;
+    }
     beginAct(s, s.launch.mode === 'campaign' ? 1 : 5);
     if (s.story.act === 5) s.story.base = {};
   }
 
-  return { STEPS, PIECES, STORM, step, beginAct, skip, progress, knots, give, raised, contribute, allies, shelter, raise, endings, finish, end, carryOn, score, letter, surveyed, defeated, check, tick, begin };
+  return { STEPS, PIECES, STORM, step, beginAct, skip, progress, knots, give, raised, contribute, allies, shelter, struck, raise, endings, finish, end, carryOn, score, letter, surveyed, defeated, check, tick, begin };
 })();
