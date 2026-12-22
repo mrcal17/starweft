@@ -214,6 +214,7 @@ const Story = (() => {
     s.over = null; s.pending = [];
     beginAct(s, 5);
     s.story.base = {};
+    for (const k of knots(s)) if (progress(s, k) >= k.goal && !s.story.knots.includes(k.id)) s.story.knots.push(k.id); // already done, already paid for
     return { ok: true };
   }
   /** The number on the wall. Credits count, a little. @param {State} s @returns {number} */

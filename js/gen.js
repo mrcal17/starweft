@@ -154,7 +154,15 @@ const Gen = (() => {
       s.bodies.push(body(r, s.id * 16 + i, s.name + ' ' + ROMAN[i], type, i, star.heat));
     }
     const trait = s.trait ? Atlas.SYS_TRAITS.find(t => t.id === s.trait) : null;
-    if (trait?.fx.site && s.bodies.length) U.pick(r, s.bodies).sites.push({ kind: trait.fx.site, name: Atlas.SITES[trait.fx.site].name, done: false });
+    const extra = trait?.fx.site;
+    if (extra && s.bodies.length) { // the trait promises something down there, so there must be a world that could have it
+      const types = Atlas.SITES[extra].types, fits = s.bodies.filter(b => types.includes(b.type));
+      if (!fits.length) {
+        const i = U.int(r, 0, s.bodies.length - 1), old = s.bodies[i];
+        fits.push(s.bodies[i] = body(r, old.id, old.name, U.pick(r, types.filter(t => D.BODIES[t].weight > 0)), i, star.heat));
+      }
+      U.pick(r, fits).sites.push({ kind: extra, name: Atlas.SITES[extra].name, done: false });
+    }
   }
 
   // ---------------------------------------------------------------- settlements

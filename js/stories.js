@@ -1746,13 +1746,11 @@ const Stories = (() => {
       'Whale at {SYS} mistakes freighter for a friend. Freighter flattered.',
       'Pilots at {SYS} report whale song on all bands, and nobody complaining.',
     ],
-    colony: [
+    idle: [
       'Colony ship passes {SYS} with four hundred settlers and one piano.',
       'Settlers bound past {SYS} ask if anyone has a spare plough.',
       'Colonists wave from every window at {SYS}. There are a great many windows.',
       'Colony ship at {SYS} stops for fuel, milk and a second opinion.',
-    ],
-    idle: [
       'FOR SALE: ladder, one careful owner, one less careful owner.',
       'LOST: grey cat, answers to nothing. Reward offered to cat.',
       'WANTED: second tuba. Or, failing that, first tuba to stop.',

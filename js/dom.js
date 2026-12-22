@@ -75,19 +75,28 @@ const Dom = (() => {
   }
 
   // ---- passing remarks ----
-  /** @param {string} text @param {Tone | ''} [tone] @param {string} [act] @returns {void} */
-  function toast(text, tone = '', act = '') {
+  /** @type {Array<[string, Tone | '', string]>} */ let waiting = [];
+  /** Say something in passing. While a dialog is open only refusals and direct answers (`now`) are
+   *  shown; the rest wait, so nothing ever covers a choice.
+   *  @param {string} text @param {Tone | ''} [tone] @param {string} [act] @param {boolean} [now] @returns {void} */
+  function toast(text, tone = '', act = '', now = tone === 'bad') {
     const box = get('toasts');
+    if (!now && !get('scene').hidden) { waiting = waiting.filter(o => o[0] !== text).slice(-2); waiting.push([text, tone, act]); return; }
     for (const o of box.children) if (o.textContent === text) return;
     const el = document.createElement(act ? 'button' : 'div');
     el.className = 'toast ' + tone;
     el.textContent = text;
     if (act) el.dataset.do = act;
     box.append(el);
-    while (box.children.length > 4) box.firstElementChild?.remove();
+    while (box.children.length > 3) box.firstElementChild?.remove();
     setTimeout(() => el.classList.add('gone'), 3600 + text.length * 34);
     setTimeout(() => el.remove(), 4100 + text.length * 34);
   }
 
-  return { esc, get, morph, painters, paint, toast };
+  /** The dialog closed: say what was held back. @returns {void} */
+  function release() { const list = waiting; waiting = []; for (const o of list) toast(...o); }
+  /** Sweep the page clear, for a dialog or a new run. @param {boolean} [forget] @returns {void} */
+  function hush(forget = false) { get('toasts').textContent = ''; if (forget) waiting = []; }
+
+  return { esc, get, morph, painters, paint, toast, release, hush };
 })();

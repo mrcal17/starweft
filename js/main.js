@@ -25,7 +25,7 @@ const Main = (() => {
     s = run; demo = null; saved = null; recorded = !!s.over;
     Object.assign(ui, { sheet: '', tab: 'market', craft: -1, speed: 0, edit: false, loop: null, say: null, front: '', cmds: [], ask: null, layers: false });
     Object.assign(v, { level: 'galaxy', sys: s.home, body: -1, ship: s.ships[0]?.id ?? -1, hover: null, weave: -1, beacon: -1, layer: 'none' });
-    held = 1; was.clear(); left = 0;
+    held = 1; was.clear(); left = 0; Dom.hush(true);
     Art.clear(); Chart.focus(s, v, true);
     beacon(); save(); dirty = true;
   }
@@ -152,7 +152,7 @@ const Main = (() => {
       const here = x.at >= 0 && Eco.port(s, x.at)?.seen ? x.at : -1, ports = s.ports.filter(p => s && Eco.port(s, p)?.seen);
       const mine = ports.find(p => s && p >> 4 === s.home && Eco.port(s, p)?.kind === 'mine'), cap = ports.find(p => s && p >> 4 === s.home && Eco.port(s, p)?.kind === 'capital');
       const a = s.story.act === 0 && mine !== undefined ? mine : here >= 0 ? here : ports[0] ?? -1, b = s.story.act === 0 && cap !== undefined ? cap : ports.find(p => p !== a) ?? -1;
-      ui.loop = { a, b, ga: Eco.bestTrade(s, a, b, 20, { seen: true })?.good || (s.story.act === 0 ? 'ORE' : ''), gb: Eco.bestTrade(s, b, a, 20, { seen: true })?.good || '' };
+      ui.loop = { a, b, ga: s.story.act === 0 ? 'ORE' : Eco.bestTrade(s, a, b, 20, { seen: true })?.good || '', gb: Eco.bestTrade(s, b, a, 20, { seen: true })?.good || '' };
     },
     loopset: id => { const l = ui.loop; if (l && act('order', +id, { kind: 'loop', i: 0, trips: 0, profit: 0, stops: [{ body: l.a, buy: l.ga || null }, { body: l.b, buy: l.gb || null }] }).ok) ui.loop = null; },
     orders: id => { ui.sheet = ''; ui.tab = 'market'; pickShip(+id); verbs.loopedit(id); },
@@ -174,7 +174,7 @@ const Main = (() => {
     christen: () => { if (act('nameWorld', ui.card, /** @type {HTMLInputElement} */ (document.getElementById('worldname')).value).ok) { ui.front = ''; Art.clear(); } },
     giveup: () => { ui.ask = { text: 'This ends the run for good and removes its save.', yes: 'End it', act: 'giveup!' }; },
     'giveup!': () => { Store.clearRun(); s = null; toTitle(); saved = null; },
-    copy: () => { const c = Store.code(s ? s.launch : ui.setup); navigator.clipboard?.writeText(c).then(() => Dom.toast('Copied: ' + c, 'good'), () => Dom.toast(c)) ?? Dom.toast(c); },
+    copy: () => { const c = Store.code(s ? s.launch : ui.setup); navigator.clipboard?.writeText(c).then(() => Dom.toast('Copied: ' + c, 'good', '', true), () => Dom.toast(c, '', '', true)) ?? Dom.toast(c, '', '', true); },
     save: what => { const c = /** @type {HTMLCanvasElement | null} */ (document.querySelector('canvas.' + what)); if (!c) return; const a = document.createElement('a'); a.download = 'starweft-' + what + '.png'; a.href = c.toDataURL('image/png'); a.click(); },
     // starting
     continue: () => { const run = saved || Store.loadRun(); if (run) enter(run); },
@@ -183,7 +183,7 @@ const Main = (() => {
     setup: mode => { ui.setup = mode === 'daily' ? Scenes.daily(today) : Object.assign({}, Game.DEFAULTS, { mode, conditions: [], seed: freshSeed(), tutorial: mode === 'campaign' && !chron.tutorialDone, hue: Math.floor(crypto.getRandomValues(new Uint8Array(1))[0] / 256 * 360) }); ui.front = 'setup'; },
     set: (k, val) => { const l = ui.setup; if (k === 'cond') l.conditions = l.conditions.includes(val) ? l.conditions.filter(c => c !== val) : l.conditions.concat(val); else /** @type {any} */ (l)[k] = val; },
     reseed: () => { ui.setup.seed = freshSeed(); },
-    decode: () => { const d = Store.decode(/** @type {HTMLInputElement} */ (document.getElementById('code')).value); if (d) { Object.assign(ui.setup, d); Dom.toast('Loaded that galaxy.', 'good'); } else Dom.toast('That is not a galaxy code.', 'bad'); },
+    decode: () => { const d = Store.decode(/** @type {HTMLInputElement} */ (document.getElementById('code')).value); if (d) { Object.assign(ui.setup, d); Dom.toast('Loaded that galaxy.', 'good', '', true); } else Dom.toast('That is not a galaxy code.', 'bad'); },
     launch: () => { if (!saved || ui.ask) launch(ui.setup); else ui.ask = { text: 'You have a run in progress (' + (saved.ships[0]?.name || 'unnamed') + ', day ' + Math.floor(saved.t / D.TICKS_PER_DAY) + '). Starting a new one replaces it.', yes: 'Start the new one', act: 'launch' }; },
   };
   /** @returns {number} where a conversation is happening */
@@ -231,7 +231,7 @@ const Main = (() => {
     f.x = ev.clientX; f.y = ev.clientY;
     if (fingers.size === 2) {
       const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch) step(Chart.zoom(d / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2));
+      if (pinch) step(Chart.zoom(d / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2), (a.x + b.x) / 2, (a.y + b.y) / 2);
       pinch = d; moved = 99;
     }
   });
@@ -263,11 +263,12 @@ const Main = (() => {
     if (to !== undefined) act('go', x.id, to);
     render();
   });
-  canvas.addEventListener('wheel', ev => { ev.preventDefault(); if (s) step(Chart.zoom(Math.exp(-ev.deltaY * (ev.deltaMode ? 0.05 : 0.0016)), ev.clientX, ev.clientY)); hideTip(); }, { passive: false });
+  canvas.addEventListener('wheel', ev => { ev.preventDefault(); if (s) step(Chart.zoom(Math.exp(-ev.deltaY * (ev.deltaMode ? 0.05 : 0.0016)), ev.clientX, ev.clientY), ev.clientX, ev.clientY); hideTip(); }, { passive: false });
   canvas.addEventListener('pointerleave', () => { v.hover = null; hideTip(); });
   let stepped = 0;
-  /** The map asks to change level; do it once per gesture. @param {'in' | 'out' | null} way @returns {void} */
-  function step(way) { if (!way || !s || performance.now() - stepped < 450) return; if (way === 'out' && v.level === 'galaxy') return; stepped = performance.now(); if (way === 'in') into(); else up(); render(); }
+  /** The map asks to change level; do it once per gesture, toward whatever is under the pointer.
+   *  @param {'in' | 'out' | null} way @param {number} [x] @param {number} [y] @returns {void} */
+  function step(way, x, y) { if (!way || !s || performance.now() - stepped < 450) return; if (way === 'out' && v.level === 'galaxy') return; stepped = performance.now(); if (way === 'in') { const p = x !== undefined && y !== undefined ? Chart.pick(x, y, 60) : null; if (p?.kind === 'sys' && v.level === 'galaxy') v.sys = p.id; else if (p?.kind === 'body' && v.level === 'system') v.body = p.id; into(); } else up(); render(); }
 
   document.addEventListener('pointerdown', () => document.body.classList.remove('keys'), true);
   document.addEventListener('keydown', ev => {
@@ -300,7 +301,9 @@ const Main = (() => {
     if (keys[k]) { ev.preventDefault(); keys[k](); dirty = true; render(); }
   });
   /** @param {number} f @returns {void} */
-  function zoomKey(f) { const p = v.sys >= 0 ? Chart.screen(v.body >= 0 && v.level !== 'galaxy' ? { kind: 'body', id: v.body } : { kind: 'sys', id: v.sys }) : null; step(Chart.zoom(f, p?.x ?? innerWidth / 2, p?.y ?? innerHeight / 2)); }
+  function zoomKey(f) { const p = v.sys >= 0 ? Chart.screen(v.body >= 0 && v.level !== 'galaxy' ? { kind: 'body', id: v.body } : { kind: 'sys', id: v.sys }) : null; step(Chart.zoom(f, p?.x ?? middle().x, p?.y ?? middle().y)); }
+  /** The middle of the map that nothing is covering. @returns {{ x: number, y: number }} */
+  function middle() { const p = v.sys >= 0 || !s ? null : Chart.screen({ kind: 'sys', id: s.home }); return p && p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight ? p : { x: innerWidth / 2, y: innerHeight / 2 }; }
   /** @returns {void} */
   function escape() {
     if (ui.ask) ui.ask = null;
@@ -394,8 +397,8 @@ const Main = (() => {
     Dom.morph(sc, now.html);
     if (now.id !== scene) {
       scene = now.id;
-      if (now.id) { sc.scrollTop = 0; /** @type {HTMLElement | null} */ (sc.querySelector('.frame'))?.focus({ preventScroll: true }); }
-      else { if (before?.isConnected) before.focus({ preventScroll: true }); else canvas.focus({ preventScroll: true }); before = null; }
+      if (now.id) { Dom.hush(); sc.scrollTop = 0; /** @type {HTMLElement | null} */ (sc.querySelector('.frame'))?.focus({ preventScroll: true }); }
+      else { if (before?.isConnected) before.focus({ preventScroll: true }); else canvas.focus({ preventScroll: true }); before = null; Dom.release(); }
     }
     hud.hidden = !s;
     if (!s) { sh.hidden = true; return; }

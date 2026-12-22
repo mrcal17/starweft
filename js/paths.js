@@ -119,7 +119,11 @@ const News = (() => {
    *  @param {State} s @param {string} key @param {Tone} tone @param {Record<string, string>} vars @param {number} sys @returns {void} */
   function say(s, key, tone, vars, sys) {
     const pool = Stories.NEWS[key];
-    if (pool) add(s, key === 'silent' || key === 'recovered' ? 'fray' : key === 'raid' || key === 'patrolWin' ? 'world' : 'people', tone, U.fill(U.pick(s, pool), vars), sys);
+    if (!pool) return;
+    const i = U.int(s, 0, pool.length - 1);
+    let text = U.fill(pool[i], vars);
+    for (let n = 1; n < pool.length && s.news.some(o => o.text === text); n++) text = U.fill(pool[(i + n) % pool.length], vars); // nothing twice while it is still on the page
+    add(s, key === 'silent' || key === 'recovered' ? 'fray' : key === 'raid' || key === 'patrolWin' ? 'world' : 'people', tone, text, sys);
   }
   return { add, say };
 })();

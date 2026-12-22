@@ -108,7 +108,7 @@ summary:hover { color: var(--amber); }
 button.stat:hover { background: var(--raise); }
 .stat.fray, .stat.fray b { color: var(--violet); }
 .clock { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--raise); }
-.clock .btn { min-width: 2.5rem; min-height: 2.1rem; padding: 0 .5rem; border-color: transparent; background: none; font-size: .74rem; letter-spacing: -.12em; }
+.clock .btn { min-width: 2.5rem; min-height: 2.1rem; padding: 0 .5rem; border-color: transparent; background: none; font-size: .82rem; letter-spacing: -.12em; }
 .clock .btn.on { background: rgba(232, 176, 74, .18); }
 .clock.waiting { opacity: .5; }
 
@@ -182,7 +182,7 @@ button.line:hover { background: var(--raise); }
 .market tbody th i { font-style: normal; display: inline-block; width: 1.25rem; color: hsl(var(--h) 60% 72%); }
 .market sup { color: var(--rose); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
-.price span { display: inline-block; width: 1.35rem; font-size: .7rem; letter-spacing: -.1em; }
+.price span { display: inline-block; width: 1.5rem; font-size: .8rem; letter-spacing: -.1em; }
 .dear .price, .up .price { color: var(--amber); }
 .cheap .price, .down .price { color: var(--cyan); }
 .have { font-weight: 650; }
@@ -223,7 +223,7 @@ small.spec { display: block; }
 .goodsel { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
 .goodsel .btn { padding: 0; }
 #ticker { position: absolute; left: .75rem; bottom: .95rem; max-width: calc(50vw - 17.5rem); font-size: .87rem; }
-#ticker button { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); padding: .35rem 0; }
+#ticker button { display: block; background: rgba(6, 7, 12, .82); border-radius: 8px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); padding: .35rem .6rem; }
 #ticker button:hover { color: var(--text); }
 #ticker b { color: var(--amber); font-weight: 600; margin-right: .25rem; }
 
@@ -263,6 +263,8 @@ small.spec { display: block; }
 .node .hit { fill: transparent; }
 .node .disc { fill: #11131c; stroke: hsl(var(--h) 25% 45%); stroke-width: 2; }
 .node text { fill: var(--dim); font-size: 13.5px; text-anchor: middle; paint-order: stroke; stroke: #090a10; stroke-width: 4px; }
+.node text.start { text-anchor: start; }
+.node text.end { text-anchor: end; }
 .node.can .disc { stroke: hsl(var(--h) 80% 68%); stroke-dasharray: 5 4; }
 .node.can text { fill: var(--text); }
 .node.got .disc { fill: hsl(var(--h) 65% 58%); stroke: hsl(var(--h) 80% 75%); }
@@ -388,6 +390,7 @@ small.spec { display: block; }
 .three .charter { border: 0; padding: 0 1.6rem 0 0; }
 .three h3 { font-size: 1.05rem; color: hsl(var(--h) 60% 76%); }
 .frame.act { grid-template-columns: 200px 1fr; align-items: center; }
+.glow { -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 98%); mask-image: radial-gradient(closest-side, #000 55%, transparent 98%); }
 .act h1, .over h1 { font-size: 2.3rem; line-height: 1.1; }
 .act .aims { grid-template-columns: 1fr 1fr; gap: .6rem 1.2rem; }
 .over .tapestry, #sheet .tapestry, .run .tapestry { border-radius: 8px; }
@@ -435,7 +438,7 @@ small.spec { display: block; }
   .goal.strip > button:first-child { flex: 1; min-width: 0; min-height: 2.6rem; }
   .goal.strip small, .goal.strip b { display: block; }
   .goal.strip b { font-size: .93rem; line-height: 1.25; }
-  #inspect { left: 0; right: 0; top: auto; bottom: 3.7rem; width: auto; max-height: 54%; border-radius: 14px 14px 0 0; border-width: 1px 0 0; }
+  #inspect { left: 0; right: 0; top: auto; bottom: 3.7rem; width: auto; max-height: 54%; border-radius: 14px 14px 0 0; border-width: 1px 0 0; background: #090a10; }
   #dock { left: 0; right: 0; bottom: 0; transform: none; border-radius: 0; border-width: 1px 0 0; justify-content: space-between; padding: .2rem .2rem calc(.2rem + env(safe-area-inset-bottom)); height: 3.7rem; }
   #dock > button { flex: 1; flex-direction: column; justify-content: center; gap: 0; padding: 0 .1rem; min-height: 3rem; font-size: .8rem; position: relative; border: 0 !important; }
   #dock > button > span { font-size: 1.1rem; line-height: 1.2; }
@@ -444,14 +447,15 @@ small.spec { display: block; }
   .btn.small, .market .btn { min-height: 2.2rem; }
   #sheet { inset: 3.1rem 0 3.7rem 0; transform: none; width: auto; border-radius: 0; border-width: 1px 0; }
   #scene { padding: .6rem; }
-  #scene.title { background: linear-gradient(0deg, rgba(4, 5, 9, .95) 30%, rgba(4, 5, 9, .5)); padding: 1.2rem; }
+  #scene.title { background: linear-gradient(0deg, rgba(4, 5, 9, .96) 62%, rgba(4, 5, 9, .55)); padding: 1.2rem; }
   .frame { padding: 1rem; }
   .frame.setup, .frame.help { padding: 0; }
   .press { grid-template-columns: 1fr; }
   .archs .arch.arch { grid-column: 1 / -1; grid-template-columns: 96px 1fr; column-gap: .8rem; }
   .archs .arch > .art { grid-row: span 3; }
   .encounter, .frame.act { grid-template-columns: 1fr; }
-  .encounter > .face, .frame.act > .art { justify-self: center; width: 120px !important; height: 120px !important; }
+  .encounter > .face, .frame.act > .glow { justify-self: center; width: 120px !important; height: 120px !important; }
+  .frame.act > .art { justify-self: center; }
   .act .aims { grid-template-columns: 1fr; }
   .sides { gap: .7rem; }
   .sides .art { width: 130px !important; height: 80px !important; }
