@@ -17,7 +17,9 @@ const Dom = (() => {
     last.set(el, html);
     const t = document.createElement('template');
     t.innerHTML = html;
+    const f = document.activeElement;
     sync(el, t.content);
+    if (f instanceof HTMLElement && f !== document.activeElement && f.isConnected && el.contains(f)) f.focus({ preventScroll: true }); // it was moved, not removed
     return true;
   }
   /** @param {Node} n @returns {string} */
@@ -25,11 +27,13 @@ const Dom = (() => {
   /** @param {Node} a @param {Node} b @returns {void} */
   function sync(a, b) {
     /** @type {Map<string, Node>} */ const keyed = new Map();
-    for (const n of a.childNodes) if (key(n)) keyed.set(key(n), n);
+    const wanted = new Set([...b.childNodes].map(key));
+    for (const n of [...a.childNodes]) if (key(n)) { if (wanted.has(key(n))) keyed.set(key(n), n); else a.removeChild(n); }
     let cur = a.firstChild;
     for (const n of [...b.childNodes]) {
       const k = key(n), hit = k ? keyed.get(k) : cur && !key(cur) && cur.nodeName === n.nodeName ? cur : null;
       if (hit) {
+        if (k) while (cur && cur !== hit && !key(cur)) { const next = cur.nextSibling; a.removeChild(cur); cur = next; } // left over from before it
         if (hit === cur) cur = cur.nextSibling; else a.insertBefore(hit, cur);
         patch(hit, n);
       } else a.insertBefore(n, cur);
@@ -95,8 +99,8 @@ const Dom = (() => {
 
   /** The dialog closed: say what was held back. @returns {void} */
   function release() { const list = waiting; waiting = []; for (const o of list) toast(...o); }
-  /** Sweep the page clear, for a dialog or a new run. @param {boolean} [forget] @returns {void} */
-  function hush(forget = false) { get('toasts').textContent = ''; if (forget) waiting = []; }
+  /** Sweep the page clear for a dialog, all but the warnings, or for a new run. @param {boolean} [forget] @returns {void} */
+  function hush(forget = false) { for (const el of [...get('toasts').children]) if (forget || !el.classList.contains('bad')) el.remove(); if (forget) waiting = []; }
 
   return { esc, get, morph, painters, paint, toast, release, hush };
 })();

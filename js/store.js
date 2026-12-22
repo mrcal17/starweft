@@ -4,7 +4,7 @@
 // @ts-check
 
 const Store = (() => {
-  const KEY = { run: 'starweft.v4.run', aside: 'starweft.v4.aside', chronicle: 'starweft.v4.chronicle', prefs: 'starweft.v4.prefs' };
+  const KEY = { run: 'starweft.v4.run', tab: 'starweft.v4.tab', aside: 'starweft.v4.aside', chronicle: 'starweft.v4.chronicle', prefs: 'starweft.v4.prefs' };
   /** @returns {Storage | null} */
   function box() { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } }
   /** @param {string} k @returns {any} */
@@ -14,7 +14,13 @@ const Store = (() => {
 
   // ---- the run ----
   /** @param {State} s @returns {boolean} */
-  function saveRun(s) { return write(KEY.run, s); }
+  function saveRun(s) { const ok = write(KEY.run, s); if (ok) aside = false; return ok; }
+  // Only one tab plays the saved run: the last one to open it. The others must not write over it.
+  const me = typeof crypto === 'undefined' ? '' : String(crypto.getRandomValues(new Uint32Array(2)));
+  /** This tab plays the run from here on. @returns {void} */
+  function claim() { write(KEY.tab, me); }
+  /** @returns {boolean} whether no other tab has taken the run over */
+  function mine() { const who = read(KEY.tab); return !who || who === me; }
   /** @returns {State | null} a run this build can really continue, or nothing */
   function loadRun() {
     const s = read(KEY.run);
@@ -36,10 +42,18 @@ const Store = (() => {
   // ---- the chronicle: wider, never stronger ----
   /** @returns {Chronicle} */
   function chronicle() {
-    const c = read(KEY.chronicle);
-    return c && c.v === 1 ? c : { v: 1, runs: [], endings: [], critters: [], fragments: [], daily: {}, tutorialDone: false };
+    return like({ v: 1, runs: [], endings: [], critters: [], fragments: [], daily: {}, tutorialDone: false }, read(KEY.chronicle));
   }
-  /** Write a finished run into the book. @param {State} s @returns {Chronicle} */
+  /** Stored values over their defaults, where they are the same kind of thing.
+   *  @template {object} T @param {T} base @param {any} got @returns {T} */
+  function like(base, got) {
+    const kind = /** @param {unknown} v */ v => Array.isArray(v) ? 'list' : v === null ? 'null' : typeof v;
+    for (const k of /** @type {Array<keyof T>} */ (Object.keys(base))) if (got && kind(got[k]) === kind(base[k])) base[k] = got[k];
+    return base;
+  }
+  /** @param {Chronicle} c @param {State} s @returns {boolean} whether this finished run is in the book */
+  function written(c, s) { return c.runs.some(r => r.seed === s.launch.seed && r.mode === s.launch.mode && r.t === s.t); }
+  /** Write a finished run into the book. @param {State} s @returns {Chronicle | null} nothing, if it could not be written */
   function record(s) {
     const c = chronicle(), score = Story.score(s), date = new Date().toISOString().slice(0, 10);
     // a run carried on after its ending is still one run: its first entry goes, its victory stays
@@ -51,8 +65,7 @@ const Store = (() => {
     for (const p of s.pets) if (!c.critters.some(o => o.seed === p.seed)) c.critters.push(p);
     c.critters = c.critters.slice(-60);
     if (s.launch.mode === 'daily') c.daily[s.launch.seed] = Math.max(c.daily[s.launch.seed] || 0, score);
-    write(KEY.chronicle, c);
-    return c;
+    return write(KEY.chronicle, c) ? c : null;
   }
   /** @returns {void} */
   function learned() { const c = chronicle(); if (!c.tutorialDone) { c.tutorialDone = true; write(KEY.chronicle, c); } }
@@ -61,7 +74,9 @@ const Store = (() => {
   /** @returns {Prefs} */
   function prefs() {
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return Object.assign({ music: 0.5, sfx: 0.7, scale: 1, contrast: false, motion: !calm, arrive: true }, read(KEY.prefs) || {});
+    const p = like({ music: 0.5, sfx: 0.7, scale: 1, contrast: false, motion: !calm, arrive: true }, read(KEY.prefs));
+    p.music = U.clamp(p.music, 0, 1); p.sfx = U.clamp(p.sfx, 0, 1); p.scale = U.clamp(p.scale, 0.85, 1.4);
+    return p;
   }
   /** @param {Prefs} p @returns {void} */
   function setPrefs(p) { write(KEY.prefs, p); }
@@ -75,8 +90,8 @@ const Store = (() => {
     const [seed, mode, archetype, pressure, size, shape, home, fray, ...conditions] = text.trim().split('.');
     if (!seed || !/^[\w-]{1,32}$/.test(seed) || !['campaign', 'free', 'daily'].includes(mode) || !Object.hasOwn(D.ARCHETYPES, archetype) || !Object.hasOwn(D.PRESSURES, pressure) || !Object.hasOwn(D.SIZES, size) || !['spiral', 'ring', 'clusters', 'disc'].includes(shape) || !['sol', 'wild'].includes(home)) return null;
     if (mode === 'daily' && !/^day-\d{4}-\d\d-\d\d$/.test(seed)) return null;
-    return /** @type {Partial<Launch>} */ ({ seed, mode, archetype, pressure, size, shape, home, fray: fray !== 'calm' || mode !== 'free', conditions: conditions.filter(c => Object.hasOwn(D.CONDITIONS, c)).slice(0, 3) });
+    return /** @type {Partial<Launch>} */ ({ seed, mode, archetype, pressure, size, shape, home, fray: fray !== 'calm' || mode !== 'free', conditions: [...new Set(conditions)].filter(c => Object.hasOwn(D.CONDITIONS, c)).slice(0, 3) });
   }
 
-  return { KEY, saveRun, loadRun, setAside, clearRun, hasOld, chronicle, record, learned, prefs, setPrefs, code, decode };
+  return { KEY, saveRun, claim, mine, written, loadRun, setAside, clearRun, hasOld, chronicle, record, learned, prefs, setPrefs, code, decode };
 })();

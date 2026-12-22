@@ -156,6 +156,17 @@ function contracts() {
     }
   }
   assert(tried > 5 && !shelf.length, 'goods bought from the buyer do not fill the buyer\'s order', shelf.length + ' of ' + tried + ' filled that way, ' + gained + ' at a profit: ' + some(shelf, 3));
+  // Splitting work up must not multiply what it earns.
+  const again = [];
+  for (let k = 0; k < 6; k++) {
+    const s = calm(G, { seed: 'twice-' + k }), x = s.ships[0], y = s.systems[s.home], b = y.bodies.find(o => !o.port && !o.scan), dock = y.bodies.find(o => o.port && o.id !== b.id).id;
+    const second = Fleet.create(s, 'sparrow', b.id, 'Second', 0); x.at = b.id; x.sys = s.home; const was = s.stats.surveyed;
+    A.survey(s, x.id, b.id); A.survey(s, second.id, b.id); for (let i = 0; i < 400 && (x.busy || second.busy); i++) { Game.tick(s); s.pending = []; }
+    if (s.stats.surveyed !== was + 1) again.push('seed twice-' + k + ': two ships at ' + b.name + ' counted as ' + (s.stats.surveyed - was) + ' surveys');
+    const learn = step => { const q = JSON.parse(JSON.stringify(s)), z = q.ships[0]; empty(z); z.at = dock; z.visit = 0; const g = 'TECH', port = Eco.port(q, dock); port.stock[g] = 0; const n = Fleet.load(q, z, g, 12), xp = q.xp.trade; for (let i = 0; i < 12; i += step) A.sell(q, z.id, g, step); return q.xp.trade - xp; };
+    const whole = learn(12), crumbs = learn(1); if (!(whole > 0) || crumbs > whole * 1.05) again.push('seed twice-' + k + ': 12 sold together taught ' + whole.toFixed(1) + ', one at a time ' + crumbs.toFixed(1));
+  }
+  assert(!again.length, 'two ships cannot survey one world twice, and selling by the crate teaches no more', some(again));
 }
 
 // ------------------------------------------------------------------ 5. replay

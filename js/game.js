@@ -16,7 +16,8 @@ const Game = (() => {
   /** @param {Partial<Launch>} [opts] @returns {State} */
   function newGame(opts = {}) {
     const launch = /** @type {Launch} */ (Object.assign({}, DEFAULTS, opts));
-    launch.conditions = launch.conditions.filter(c => D.CONDITIONS[c]).slice(0, 3);
+    launch.conditions = [...new Set(launch.conditions)].filter(c => D.CONDITIONS[c]).slice(0, 3);
+    launch.shipName = launch.shipName.trim();
     const g = Gen.build(launch), arch = D.ARCHETYPES[launch.archetype];
     /** @type {State} */
     const s = {
@@ -191,10 +192,14 @@ const Game = (() => {
   /** A fingerprint of the entire run. @param {State} s @returns {number} */
   function hash(s) { return U.hash(JSON.stringify(s)); }
 
+  /** Everything a run is made of. @type {Record<keyof State, 1>} */
+  const PARTS = { v: 1, launch: 1, rng: 1, t: 1, nextId: 1, credits: 1, slack: 1, insight: 1, score: 1, streak: 1, home: 1, sectors: 1, systems: 1, lanes: 1, ports: 1, ships: 1, crafts: 1, npcs: 1, jobs: 1, events: 1, news: 1, rep: 1, xp: 1, nodes: 1, charters: 1, stats: 1, flags: 1, seen: 1, pets: 1, pet: 1, fray: 1, story: 1, pending: 1, tapestry: 1, over: 1 };
   /** Things that must always be true. Diagnosis only; repairs nothing.
    *  @param {State} s @returns {string[]} */
   function validate(s) {
     /** @type {string[]} */ const bad = [];
+    for (const k of Object.keys(PARTS)) if (/** @type {any} */ (s)[k] === undefined) bad.push('no ' + k);
+    if (bad.length) return bad;
     /** @param {unknown} v @param {string} what @returns {void} */
     const num = (v, what) => { if (typeof v !== 'number' || !Number.isFinite(v)) bad.push(what + ' is ' + v); };
     num(s.credits, 'credits'); if (s.credits < 0) bad.push('credits below zero');

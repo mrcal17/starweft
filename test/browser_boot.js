@@ -143,6 +143,16 @@ async function visit(size) {
     where = 'playing on';
     await press('[data-do^="beacon:"]'); await press('#inspect [data-do^="go:"]'); const end = Date.now() + 8000; let on; do { await sleep(150); on = await look(); } while (on.t < back.t + 3 && Date.now() < end);
     assert(on.t >= back.t + 3 && on.at !== back.at, 'the resumed run takes orders and its clock moves', JSON.stringify(on)); await stop(where);
+
+    // The next two set the run up by hand; the presses that follow are real.
+    where = 'a second tab';
+    await page.eval(() => localStorage.setItem('starweft.v4.tab', '"another tab"')); const theirs = await page.eval(() => { const raw = localStorage.getItem('starweft.v4.run'); Main.state.pending = []; Game.tick(Main.state); dispatchEvent(new Event('pagehide')); return raw === localStorage.getItem('starweft.v4.run'); });
+    assert(theirs && /another tab/.test(await page.eval(() => document.getElementById('toasts').textContent)), 'a tab that lost the run stops, says so, and saves nothing over it');
+    where = 'after a victory';
+    await page.goto(PAGE); await press('[data-do="continue"]'); await page.eval(() => { const q = Main.state; q.story.act = 5; q.xp.trade = 1e5; q.pending = [{ kind: 'ending' }]; Main.run('noop'); });
+    await press('.three .choice:not([aria-disabled="true"])'); await page.waitFor('[data-do="act:carryOn"]'); await stop('the last page');
+    await page.goto(PAGE); await press('[data-do="continue"]'); await press('[data-do="act:carryOn"]');
+    assert(await page.eval(() => !Main.state.over && JSON.parse(localStorage.getItem('starweft.v4.chronicle')).runs.length === 1), 'a won run survives a reload on its last page, can be carried on, and is one entry in the Chronicle');
   } catch (e) { assert(false, 'got as far as ' + where, e.message); }
   const now = await keep().catch(e => ({ e: e.message })), hurt = changed(now);
   assert(!hurt.length, 'all ' + Object.keys(OLD).length + ' of the old game\'s keys are byte for byte what they were, and none was added', hurt.join(', '));

@@ -244,7 +244,11 @@ Pressure and conditions multiply the score. The multiplier never falls below 0.3
 ## 11. Saving and sharing
 
 - The run saves itself in the browser every 15 seconds and when the page is hidden.
-  There is one run at a time. A finished run clears its save.
+  There is one run at a time. A lost or daily run clears its save when it ends. A won
+  one keeps it, so its last page can still be reopened and carried on.
+- The last tab to open the run plays it. Any other tab stops and saves nothing.
+- If the browser refuses to save, the game says so, in the menu too, and keeps the run
+  for as long as the tab is open.
 - The **Chronicle** keeps the last 24 finished runs, up to 60 creatures, the endings
   and fragments you have seen, and daily bests. It gives no power to later runs.
 - A **galaxy code** rebuilds the same galaxy and rules. It holds the seed, mode,

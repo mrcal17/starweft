@@ -217,6 +217,9 @@ and `D.TICKS_PER_DAY` turns ticks into days.
 - `Game.validate(s)` lists broken invariants. It never repairs anything and never
   runs inside a tick. `Store.loadRun` refuses a save that fails it and
   puts it aside under its own key, so the next save cannot write over it.
+- One tab owns the saved run: the last to open it (`Store.claim`, `Store.mine`). Any
+  other tab stops its clock and refuses to save. Read the run from storage at the
+  moment of use, never from a copy made earlier.
 - Every modifier goes through `Paths.mod(s, key)`. Archetype, pressure, conditions,
   Astrolabe nodes and charters are all sources of the same keys. Code that changes
   one of those sources calls `Paths.touch`.
@@ -232,11 +235,13 @@ and `D.TICKS_PER_DAY` turns ticks into days.
 - Escape every value that did not come from source with `Dom.esc`.
 - `Dom.morph(el, html)` turns the page into that string while keeping focus, scroll
   and typed text. Give repeated items a `data-key`.
+- `Scenes` frames carry `data-label`. `render` puts it on the dialog element, which is
+  what a screen reader announces.
 - A control carries `data-do="verb:arg:arg"`. `main.js` is the only file that
   listens, and its `verbs` table is the full list. `act:<name>:...` calls
   `Game.act.<name>`.
-- `data-pref` binds a setting, `data-set` a field of the new run, and `data-loop` a
-  field of the trade-loop editor.
+- `data-pref` binds a setting, `data-set` a field of the new run, `data-loop` a field
+  of the trade-loop editor, and `data-edit` a field of the ship's name and paint.
 - A disabled control uses `aria-disabled="true"` and `data-why`, so that pressing it
   explains itself. `data-tip` adds a tooltip on hover and on keyboard focus.
 - Small pictures are `<canvas data-art="kind:args">`, with `data-live` if they move.

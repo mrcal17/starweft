@@ -13,28 +13,31 @@ const Main = (() => {
   /** @type {Ui} */
   const ui = {
     view: { level: 'galaxy', sys: 0, body: -1, ship: -1, hover: null, layer: 'none', good: null, weave: -1, beacon: -1 },
-    sheet: '', tab: 'market', codex: 'relay', qty: 10, craft: -1, node: '', filter: 'all', speed: 0, edit: false, loop: null, say: null, goals: false, narrow: false, layers: false, find: '',
+    sheet: '', tab: 'market', codex: 'relay', qty: 10, craft: -1, node: '', filter: 'all', speed: 0, edit: null, loop: null, say: null, goals: false, narrow: false, layers: false, find: '',
     front: 'title', setup: Object.assign({}, Game.DEFAULTS, { conditions: [] }), code: '', cmds: [], card: -1, ask: null,
   };
   const v = ui.view;
   /** speed to return to when the player gives the order the clock was waiting for */ let held = 0;
+  /** the speed Space goes back to */ let pace = 1;
 
   // -------------------------------------------------------------- run lifetime
   /** @returns {string} */
   function freshSeed() { const w = Atlas.NAMES.ships, r = crypto.getRandomValues(new Uint32Array(2)); return w[r[0] % w.length].toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) + '-' + r[1] % 1000; }
   /** @param {State} run @returns {void} */
   function enter(run) {
-    s = run; demo = null; saved = null; recorded = !!s.over; broken = false;
-    Object.assign(ui, { sheet: '', tab: 'market', craft: -1, speed: 0, edit: false, loop: null, say: null, front: '', cmds: [], ask: null, layers: false });
+    s = run; demo = null; saved = null; recorded = !!s.over && Store.written(chron, s); broken = false; Store.claim();
+    Object.assign(ui, { sheet: '', tab: 'market', craft: -1, speed: 0, edit: null, goals: false, loop: null, say: null, front: '', cmds: [], ask: null, layers: false });
     Object.assign(v, { level: 'galaxy', sys: s.home, body: -1, ship: s.ships[0]?.id ?? -1, hover: null, weave: -1, beacon: -1, layer: 'none' });
-    held = 1; was.clear(); left = 0; Dom.hush(true);
+    held = pace = 1; was.clear(); left = 0; Dom.hush(true);
     Art.clear(); Chart.focus(s, v, true);
-    beacon(); save(); dirty = true;
+    beacon(); render(); save();
   }
   /** @param {Launch} l @returns {void} */
   function launch(l) { enter(Game.newGame(Object.assign({}, l, { conditions: l.conditions.slice() }))); }
   /** @returns {void} */
-  function toTitle() { save(); s = null; ui.front = 'title'; ui.ask = null; ui.sheet = ''; saved = Store.loadRun(); chron = Store.chronicle(); dream(); dirty = true; }
+  function toTitle() { save(); saved = stored() || (unsaved ? s : null); s = null; ui.front = 'title'; ui.ask = null; ui.sheet = ''; if (!unsaved) chron = Store.chronicle(); dream(); dirty = true; }
+  /** The run to go on with: the one on disk, or the one only this tab has. @returns {State | null} */
+  function stored() { return unsaved ? saved : Store.loadRun(); }
   /** The title's galaxy: a real one, with real traffic, already explored. @returns {void} */
   function dream() {
     demo = Game.newGame({ mode: 'free', tutorial: false, seed: 'title-' + today(), home: 'wild', shape: 'spiral', size: 'medium', fray: false });
@@ -46,10 +49,19 @@ const Main = (() => {
   /** @returns {void} */
   function save() {
     if (!s || broken) return; // never write a broken run over a good one
-    if (s.over) { if (!recorded) { recorded = true; chron = Store.record(s); } Store.clearRun(); }
-    else if (!Store.saveRun(s) && !warned) { warned = true; Dom.toast('This browser will not let the game save. Keep the tab open.', 'bad'); }
+    if (!Store.mine()) { broken = true; ui.speed = 0; Dom.toast('This run is open in another tab now, so this one has stopped.', 'bad'); return; }
+    let ok = true;
+    if (s.over && !recorded) {
+      let book = Store.record(s);
+      if (!book) { Store.clearRun(); book = Store.record(s); } // the space it held may be all that was missing
+      recorded = true; ok = !!book; chron = book || chron;
+    }
+    if (ok && s.over && (!s.over.won || s.launch.mode === 'daily')) Store.clearRun(); // a victory can still be carried on
+    else ok = Store.saveRun(s) && ok;
+    if (!ok && !unsaved) Dom.toast('This browser will not let the game save. Keep the tab open.', 'bad');
+    unsaved = !ok;
   }
-  let warned = false;
+  let unsaved = false;
 
   // ------------------------------------------------------------------- acting
   /** Call the doorway, and say what happened. @param {keyof typeof Game.act} name @param {...any} args @returns {Result} */
@@ -67,7 +79,7 @@ const Main = (() => {
   /** Point at whatever the tutorial is talking about. @returns {void} */
   function beacon() { if (!s) return; const st = Story.step(s); v.beacon = st?.at ? st.at(s) : s.story.act === 0 ? -1 : v.beacon; }
   /** @param {number} n @returns {void} */
-  function speed(n) { if (!s) return; ui.speed = U.clamp(n, 0, 3); if (n) held = 0; dirty = true; }
+  function speed(n) { if (!s) return; ui.speed = U.clamp(n, 0, 3); if (n) { held = 0; pace = ui.speed; } dirty = true; }
 
   // ------------------------------------------------------------------- looking
   /** @returns {State | null} */
@@ -105,7 +117,7 @@ const Main = (() => {
     const x = s && Fleet.byId(s, id);
     if (!s || !x) return;
     const again = v.ship === id && ui.tab === 'ship';
-    v.ship = id; ui.craft = -1; ui.edit = false; ui.loop = null;
+    v.ship = id; ui.craft = -1; ui.edit = null; ui.loop = null;
     if (ui.narrow) ui.sheet = '';
     if (find || again) { v.sys = x.sys; v.body = x.at; if (v.level !== 'galaxy' && x.leg?.kind === 'lane') v.level = 'galaxy'; if (v.level === 'world' && x.at < 0) v.level = 'system'; Chart.focus(s, v); }
     ui.tab = again ? 'market' : 'ship';
@@ -132,13 +144,13 @@ const Main = (() => {
     },
     noop: () => {},
     // looking around
-    see: (sys, body) => { if (!s) return; ui.sheet = ''; const b = body === undefined ? -1 : +body, y = s.systems[+sys]; if (b >= 0) open(+sys, b); else { pickSys(+sys); if (v.level === 'world' || y.known < 2) v.level = 'galaxy'; Chart.focus(s, v); } },
-    beacon: body => { ui.sheet = ''; v.beacon = +body; open(+body >> 4, +body); },
+    see: (sys, body) => { if (!s) return; ui.sheet = ''; ui.goals = ui.goals && !ui.narrow; const b = body === undefined ? -1 : +body, y = s.systems[+sys]; if (b >= 0) open(+sys, b); else { pickSys(+sys); if (v.level === 'world' || y.known < 2) v.level = 'galaxy'; Chart.focus(s, v); } },
+    beacon: body => { ui.sheet = ''; ui.goals = ui.goals && !ui.narrow; v.beacon = +body; open(+body >> 4, +body); },
     body: id => { pickBody(+id); if (s && v.level === 'galaxy') { v.level = 'system'; Chart.focus(s, v); } else if (s && v.level === 'world') Chart.focus(s, v); },
     ship: id => pickShip(+id), follow: id => pickShip(+id, true), craft: id => { ui.craft = +id; dirty = true; },
     up, close: () => { if (ui.craft >= 0) ui.craft = -1; else if (ui.tab === 'ship') ui.tab = 'market'; else if (v.body >= 0) { v.body = -1; if (v.level === 'world') up(); } else { v.sys = -1; if (v.level !== 'galaxy') { v.level = 'galaxy'; } } },
     tab: t => { ui.tab = t; }, codex: t => { ui.codex = t; }, qty: n => { ui.qty = +n; }, filter: f => { ui.filter = f; }, node: id => { ui.node = id; },
-    sheet: id => { ui.sheet = ui.sheet === id ? '' : /** @type {Ui['sheet']} */ (id); ui.layers = false; Sound.cue(ui.sheet ? 'open' : 'close'); },
+    sheet: id => { ui.sheet = ui.sheet === id ? '' : /** @type {Ui['sheet']} */ (id); ui.layers = false; ui.goals = ui.goals && !ui.narrow; Sound.cue(ui.sheet ? 'open' : 'close'); },
     relay: () => { ui.sheet = 'codex'; ui.codex = 'relay'; }, find: () => { ui.sheet = 'codex'; ui.codex = 'places'; setTimeout(() => document.getElementById('find')?.focus(), 60); },
     goals: () => { ui.goals = !ui.goals; },
     layers: () => { ui.layers = !ui.layers; }, layer: (l, g) => { v.layer = v.layer === l && !g ? 'none' : /** @type {LayerId} */ (l); v.good = g ? /** @type {GoodId} */ (g) : v.layer === 'price' ? v.good || 'ORE' : null; if (l !== 'price') ui.layers = false; },
@@ -157,9 +169,9 @@ const Main = (() => {
       ui.loop = { a, b, ga: s.story.act === 0 ? 'ORE' : Eco.bestTrade(s, a, b, 20, { seen: true, ship: Fleet.byId(s, v.ship) })?.good || '', gb: Eco.bestTrade(s, b, a, 20, { seen: true, ship: Fleet.byId(s, v.ship) })?.good || '' };
     },
     loopset: id => { const l = ui.loop; if (l && act('order', +id, { kind: 'loop', i: 0, trips: 0, profit: 0, stops: [{ body: l.a, buy: l.ga || null }, { body: l.b, buy: l.gb || null }] }).ok) ui.loop = null; },
-    orders: id => { ui.sheet = ''; ui.tab = 'market'; pickShip(+id); verbs.loopedit(id); },
-    edit: () => { ui.edit = !ui.edit; },
-    paint: id => { const n = /** @type {HTMLInputElement} */ (document.getElementById('shipname')), h = /** @type {HTMLInputElement} */ (document.getElementById('shiphue')); if (act('rename', +id, n.value, +h.value).ok) ui.edit = false; },
+    orders: id => { ui.sheet = ''; ui.goals = ui.goals && !ui.narrow; ui.tab = 'market'; pickShip(+id); verbs.loopedit(id); },
+    edit: id => { const x = s && id ? Fleet.byId(s, +id) : null; ui.edit = x ? { name: x.name, hue: x.hue } : null; },
+    paint: id => { if (ui.edit && act('rename', +id, ui.edit.name, ui.edit.hue).ok) ui.edit = null; },
     scrap: id => { const x = s && Fleet.byId(s, +id); if (x) ui.ask = { text: x.name + ' will be sold for scrap and ' + x.captain.name + ' will find other work. There is no getting it back.', yes: 'Retire it', act: 'act:scrap:' + id }; },
     abandon: id => { const j = s && Jobs.byId(s, +id); if (j) ui.ask = { text: 'Let go of "' + j.title + '"? It counts as a broken promise' + (j.pledged ? ', and it was pledged, so it costs double.' : '.'), yes: 'Let it go', act: 'act:abandonJob:' + id }; },
     honk: id => { act('honk', +id); }, pet: () => { act('pet'); },
@@ -175,18 +187,18 @@ const Main = (() => {
     postcard: id => { ui.card = +id; ui.front = 'postcard'; }, nameworld: id => { ui.card = +id; ui.front = 'name'; },
     christen: () => { if (act('nameWorld', ui.card, /** @type {HTMLInputElement} */ (document.getElementById('worldname')).value).ok) { ui.front = ''; Art.clear(); } },
     giveup: () => { ui.ask = { text: 'This ends the run for good and removes its save.', yes: 'End it', act: 'giveup!' }; },
-    'giveup!': () => { Store.clearRun(); s = null; toTitle(); saved = null; },
+    'giveup!': () => { if (Store.mine()) Store.clearRun(); s = null; unsaved = false; toTitle(); },
     copy: () => { const c = Store.code(s ? s.launch : ui.setup); navigator.clipboard?.writeText(c).then(() => Dom.toast('Copied: ' + c, 'good', '', true), () => Dom.toast(c, '', '', true)) ?? Dom.toast(c, '', '', true); },
     save: what => { const c = /** @type {HTMLCanvasElement | null} */ (document.querySelector('canvas.' + what)); if (!c) return; const a = document.createElement('a'); a.download = 'starweft-' + what + '.png'; a.href = c.toDataURL('image/png'); a.click(); },
     // starting
-    continue: () => { const run = saved || Store.loadRun(); if (run) enter(run); },
+    continue: () => { const run = stored(); if (run) enter(run); else { saved = null; chron = Store.chronicle(); Dom.toast('That run has ended, or was replaced in another tab.', 'bad'); } },
     quick: () => launch(Object.assign({}, Game.DEFAULTS, { seed: freshSeed(), hue: 38 })),
     again: () => { const l = /** @type {State} */ (s).launch; toTitle(); ui.setup = l.mode === 'daily' ? Scenes.daily(today()) : Object.assign({}, l, { seed: freshSeed(), tutorial: false }); ui.front = 'setup'; },
     setup: mode => { ui.setup = mode === 'daily' ? Scenes.daily(today()) : Object.assign({}, Game.DEFAULTS, { mode, conditions: [], seed: freshSeed(), tutorial: mode === 'campaign' && !chron.tutorialDone, hue: Math.floor(crypto.getRandomValues(new Uint8Array(1))[0] / 256 * 360) }); ui.front = 'setup'; },
     set: (k, val) => { const l = ui.setup; if (k === 'cond') l.conditions = l.conditions.includes(val) ? l.conditions.filter(c => c !== val) : l.conditions.concat(val); else /** @type {any} */ (l)[k] = val; },
     reseed: () => { ui.setup.seed = freshSeed(); },
     decode: () => { const d = Store.decode(/** @type {HTMLInputElement} */ (document.getElementById('code')).value); if (d) { Object.assign(ui.setup, d.mode === 'daily' ? Scenes.daily((d.seed || '').slice(4)) : d); Dom.toast('Loaded that galaxy.', 'good', '', true); } else Dom.toast('That is not a galaxy code.', 'bad'); },
-    launch: () => { if (!saved || ui.ask) launch(ui.setup); else ui.ask = { text: 'You have a run in progress (' + (saved.ships[0]?.name || 'unnamed') + ', day ' + Math.floor(saved.t / D.TICKS_PER_DAY) + '). Starting a new one replaces it.', yes: 'Start the new one', act: 'launch' }; },
+    launch: () => { saved = stored(); if (!saved || ui.ask) launch(ui.setup); else ui.ask = { text: (saved.over ? 'Your last run can still be carried on (' : 'You have a run in progress (') + (saved.ships[0]?.name || 'unnamed') + ', day ' + Math.floor(saved.t / D.TICKS_PER_DAY) + '). Starting a new one replaces it.', yes: 'Start the new one', act: 'launch' }; },
   };
   /** @returns {number} where a conversation is happening */
   function talkAt() { const c = s && ui.craft >= 0 ? s.crafts.find(o => o.id === ui.craft) : null; return c ? c.sys : v.sys; }
@@ -216,11 +228,13 @@ const Main = (() => {
     if (el instanceof HTMLSelectElement && el.dataset.loop && ui.loop) { const k = el.dataset.loop; /** @type {any} */ (ui.loop)[k] = k === 'a' || k === 'b' ? +el.value : el.value; dirty = true; return; }
     if (!(el instanceof HTMLInputElement)) return;
     if (el.dataset.pref) { /** @type {any} */ (prefs)[el.dataset.pref] = el.type === 'checkbox' ? el.checked : +el.value; Store.setPrefs(prefs); applyPrefs(); }
-    if (el.dataset.set) { /** @type {any} */ (ui.setup)[el.dataset.set] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.dataset.set === 'seed' ? el.value.replace(/[^\w-]/g, '-') || 'x' : el.value; }
+    if (el.dataset.set) { /** @type {any} */ (ui.setup)[el.dataset.set] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.dataset.set === 'seed' ? el.value.trim().replace(/[^\w-]/g, '-') || freshSeed() : el.value; }
+    if (el.dataset.edit && ui.edit) { if (el.dataset.edit === 'hue') ui.edit.hue = +el.value; else ui.edit.name = el.value; }
     if (el.id === 'find') ui.find = el.value;
     if (el.id === 'code') ui.code = el.value;
     dirty = true;
   });
+  document.addEventListener('change', ev => { if (ev.target instanceof HTMLInputElement && ev.target.dataset.set === 'seed') ev.target.value = ui.setup.seed; }); // show the seed that will really be used
 
   /** @type {Map<number, { x: number, y: number }>} */ const fingers = new Map();
   let moved = 0, pinch = 0, lastTap = 0;
@@ -244,7 +258,7 @@ const Main = (() => {
     const p = Chart.pick(ev.clientX, ev.clientY, touch ? 20 : 6), twice = performance.now() - lastTap < 320;
     lastTap = performance.now();
     canvas.focus({ preventScroll: true });
-    if (!p) { if (ui.layers) ui.layers = false; else if (v.weave >= 0) v.weave = -1; else if (ui.craft >= 0) ui.craft = -1; dirty = true; return; }
+    if (!p) { if (ui.layers) ui.layers = false; else if (ui.narrow && ui.goals) ui.goals = false; else if (v.weave >= 0) v.weave = -1; else if (ui.craft >= 0) ui.craft = -1; dirty = true; return; }
     Sound.cue('click');
     if (p.kind === 'ship') pickShip(p.id);
     else if (p.kind === 'craft') { ui.craft = p.id; dirty = true; }
@@ -259,6 +273,7 @@ const Main = (() => {
   canvas.addEventListener('pointercancel', ev => { fingers.delete(ev.pointerId); });
   canvas.addEventListener('contextmenu', ev => {
     ev.preventDefault();
+    if (/** @type {PointerEvent} */ (ev).pointerType === 'touch') return; // a long press is not an order
     const x = s && Fleet.byId(s, v.ship), p = Chart.pick(ev.clientX, ev.clientY, 10);
     if (!s || !x || !p || (p.kind !== 'sys' && p.kind !== 'body')) return;
     const y = p.kind === 'sys' ? s.systems[p.id] : null, to = y ? (y.bodies.find(b => s && Eco.port(s, b.id)) || y.bodies[0])?.id : p.id;
@@ -281,10 +296,14 @@ const Main = (() => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const scene = Dom.get('scene'), sheet = Dom.get('sheet'), box = !scene.hidden ? scene : !sheet.hidden ? sheet : null, k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     if (k === 'Tab' && box) { trap(ev, box); return; }
-    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null, button = focused?.closest('[data-do]');
+    if (ev.repeat && !typing && (k === 'Enter' || k === ' ')) { ev.preventDefault(); return; } // holding a key down is one press
+    const focused = document.activeElement, button = focused?.closest('[data-do]');
+    if (focused?.tagName === 'SUMMARY' && (k === 'Enter' || k === ' ')) return;
+    const beside = k === 'Enter' && focused instanceof HTMLInputElement ? /** @type {HTMLElement | null | undefined} */ (focused.closest('.card, .row')?.querySelector('[data-do]')) : null;
+    if (beside) { ev.preventDefault(); beside.click(); return; }
     if (k === 'Enter' && !button) { // the main button, wherever the eye is
       const main = /** @type {HTMLElement | null} */ ((box || (ui.sheet ? sheet : Dom.get('inspect'))).querySelector('.btn.main, .choice.main'));
-      if (main) { ev.preventDefault(); main.click(); } else if (!box && s) { ev.preventDefault(); into(); render(); }
+      if (main) { ev.preventDefault(); main.click(); } else if (!box && s && focused !== Dom.get('inspect')) { ev.preventDefault(); into(); render(); }
       return;
     }
     if (button && button.tagName !== 'BUTTON' && (k === 'Enter' || k === ' ')) { ev.preventDefault(); run(/** @type {HTMLElement} */ (button).dataset.do || ''); return; }
@@ -294,7 +313,7 @@ const Main = (() => {
     if (k.startsWith('Arrow') && !box && (!focused || focused === canvas || focused === document.body)) { ev.preventDefault(); const d = 60; Chart.pan(k === 'ArrowLeft' ? d : k === 'ArrowRight' ? -d : 0, k === 'ArrowUp' ? d : k === 'ArrowDown' ? -d : 0); return; }
     /** @type {Record<string, () => void>} */
     const keys = {
-      ' ': () => speed(ui.speed ? 0 : Math.max(1, held)), 1: () => speed(1), 2: () => speed(2), 3: () => speed(3), 0: () => speed(0),
+      ' ': () => speed(ui.speed ? 0 : held || pace), 1: () => speed(1), 2: () => speed(2), 3: () => speed(3), 0: () => speed(0),
       m: () => { ui.sheet = ''; }, j: () => verbs.sheet('jobs'), k: () => verbs.sheet('paths'), c: () => verbs.sheet('codex'), '/': () => verbs.find(), l: () => { ui.layers = !ui.layers; },
       f: () => pickShip(v.ship, true), h: () => verbs.honk(String(v.ship)), p: () => verbs.pet(),
       n: () => { const idle = s ? s.ships.filter(x => !x.leg && !x.busy && !x.order) : [], x = idle[(idle.findIndex(o => o.id === v.ship) + 1) % idle.length]; if (x) pickShip(x.id, true); else Dom.toast('Everyone is busy.'); },
@@ -312,6 +331,7 @@ const Main = (() => {
     else if (ui.front && ui.front !== 'title') ui.front = !s ? 'title' : ui.front === 'settings' || ui.front === 'help' ? 'menu' : '';
     else if (!s || s.pending.length) return;
     else if (ui.layers) ui.layers = false;
+    else if (ui.narrow && ui.goals && !ui.sheet) ui.goals = false;
     else if (ui.sheet) ui.sheet = '';
     else if (v.weave >= 0) v.weave = -1;
     else if (ui.craft >= 0 || ui.tab === 'ship') verbs.close();
@@ -388,15 +408,17 @@ const Main = (() => {
   // ------------------------------------------------------------------- render
   let scene = '', sheetId = '';
   /** @type {HTMLElement | null} */ let before = null;
+  /** the button that opened the sheet @type {HTMLElement | null} */ let opener = null;
   /** Bring the page in line with the run. @returns {void} */
   function render() {
     dirty = false;
     ui.narrow = innerWidth < 760;
+    const prior = document.activeElement, keys = document.body.classList.contains('tabbing');
     const hud = Dom.get('hud'), sc = Dom.get('scene'), sh = Dom.get('sheet');
-    const now = Scenes.current(s, ui, { run: saved, chron, prefs, date: today(), old: Store.hasOld(), aside: Store.setAside() });
+    const now = Scenes.current(s, ui, { run: saved, chron, prefs, date: today(), old: Store.hasOld(), aside: Store.setAside(), unsaved });
     if (now.id && !sc.contains(document.activeElement) && document.activeElement !== document.body) before = /** @type {HTMLElement} */ (document.activeElement);
     sc.hidden = !now.id; sc.className = now.id.split(':')[0]; document.body.classList.toggle('titled', !s);
-    Dom.morph(sc, now.html);
+    Dom.morph(sc, now.html); sc.setAttribute('aria-label', sc.querySelector('.frame')?.getAttribute('data-label') || '');
     if (now.id !== scene) {
       scene = now.id;
       if (now.id) { Dom.hush(); sc.scrollTop = 0; /** @type {HTMLElement | null} */ (sc.querySelector('.frame'))?.focus({ preventScroll: true }); }
@@ -413,8 +435,13 @@ const Main = (() => {
     const card = Panels.inspect(s, ui), box = Dom.get('inspect');
     box.hidden = !card; Dom.morph(box, card);
     const html = ui.sheet === 'jobs' ? Panels.jobs(s, ui) : ui.sheet === 'paths' ? Panels.paths(s, ui) : ui.sheet === 'codex' ? Panels.codex(s, ui) : ui.sheet === 'fleet' ? Panels.crew(s, ui) : '';
-    sh.hidden = !html; Dom.morph(sh, html);
-    if (ui.sheet !== sheetId) { sheetId = ui.sheet; sh.scrollTop = 0; if (html) sh.focus({ preventScroll: true }); }
+    if (html && !sheetId && prior instanceof HTMLElement && !sh.contains(prior)) opener = prior;
+    sh.hidden = !html; Dom.morph(sh, html); sh.setAttribute('aria-label', sh.querySelector('h2')?.textContent || '');
+    if (ui.sheet !== sheetId) { sheetId = ui.sheet; sh.scrollTop = 0; if (html) sh.focus({ preventScroll: true }); else if (!now.id) (keys && opener?.isConnected ? opener : canvas).focus({ preventScroll: true }); }
+    if (prior && !prior.isConnected) { // what had the focus is gone: keep it nearby, and take its label with it
+      hideTip();
+      if (document.activeElement === document.body && !now.id) (html ? sh : keys && !box.hidden ? box : canvas).focus({ preventScroll: true });
+    }
     const f = Dom.get('fleet').getBoundingClientRect(), b = box.getBoundingClientRect();
     Chart.insets(ui.narrow ? { left: 0, right: 0, top: f.bottom, bottom: card ? innerHeight - b.top : 64 } : { left: f.right, right: card ? innerWidth - b.left : 0, top: 52, bottom: 64 });
   }
@@ -435,7 +462,7 @@ const Main = (() => {
       if (now !== 'idle' || !then || then === 'idle' || then === 'order') continue;
       if (x.id !== v.ship) { if (then === 'fly') Dom.toast(x.name + ' is at ' + Panels.place(q, x.at) + '.', '', 'follow:' + x.id); continue; }
       const looking = v.sys === x.sys || ui.tab === 'ship';
-      v.sys = x.sys; v.body = x.at; ui.craft = -1; if (ui.tab === 'ship') ui.tab = 'market'; ui.say = null;
+      v.sys = x.sys; v.body = x.at; ui.craft = -1; if (ui.tab === 'ship' && !ui.edit && !ui.loop) ui.tab = 'market'; ui.say = null;
       if (v.level === 'galaxy' || !looking) Chart.focus(q, v);
       if (v.level === 'world') Chart.focus(q, v);
       if (prefs.arrive && ui.speed) { held = ui.speed; ui.speed = 0; }
@@ -486,9 +513,10 @@ const Main = (() => {
   });
   addEventListener('resize', () => { Chart.resize(); dirty = true; });
   addEventListener('pagehide', save);
+  addEventListener('storage', () => { if (s) { if (!broken && !Store.mine()) save(); } else { saved = stored(); chron = Store.chronicle(); } dirty = true; }); // another tab changed something
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
-  Dom.get('sheet').tabIndex = -1;
+  Dom.get('sheet').tabIndex = -1; Dom.get('inspect').tabIndex = -1;
   Chart.init(canvas); Chart.resize(); applyPrefs(); dream(); render();
   requestAnimationFrame(t => { last = t; loop(t); });
 

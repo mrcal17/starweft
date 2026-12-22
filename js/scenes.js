@@ -6,7 +6,7 @@
 const Scenes = (() => {
   const e = Dom.esc, { btn, art, chip, face, odds, days } = Panels, HUE = Paths.INFO;
   /** @param {string} cls @param {string} label @param {string} body @returns {string} */
-  function frame(cls, label, body) { return '<div class="frame ' + cls + '" aria-label="' + e(label) + '" tabindex="-1">' + body + '</div>'; }
+  function frame(cls, label, body) { return '<div class="frame ' + cls + '" data-label="' + e(label) + '" tabindex="-1">' + body + '</div>'; }
   /** @param {string} text @returns {string} */
   function paras(text) { return text.split(/\n\n+/).map(p => '<p>' + e(p) + '</p>').join(''); }
   /** @param {string} to @returns {string} */
@@ -24,7 +24,7 @@ const Scenes = (() => {
     const fresh = !run && !c.tutorialDone && !c.runs.length, day = daily(date), best = c.daily[day.seed];
     const item = /** @param {string} act @param {string} name @param {string} line @param {string} [cls] */ (act, name, line, cls = '') => '<button type="button" class="choice ' + cls + '" data-do="' + act + '"><b>' + name + '</b><small>' + line + '</small></button>';
     return frame('title', 'STARWEFT', '<h1><span>STAR</span><span>WEFT</span></h1><p class="tagline">The lanes came apart. People are still at both ends.<br>Trade between them, chart what is past them, stand guard over them.</p><div class="menu">'
-      + (run ? item('continue', 'Continue', e(run.ships[0]?.name || 'Your thread') + ', day ' + Math.floor(run.t / D.TICKS_PER_DAY) + ', ' + e(D.ACTS[run.story.act].name), 'main') : '')
+      + (run ? item('continue', 'Continue', e(run.ships[0]?.name || 'Your thread') + ', day ' + Math.floor(run.t / D.TICKS_PER_DAY) + ', ' + (run.over ? 'the last page' : e(D.ACTS[run.story.act].name)), 'main') : '')
       + (fresh ? item('quick', 'Wake up', 'Start the campaign. The first quarter hour teaches as it goes.', 'main') : '')
       + item('setup:campaign', 'Campaign', 'Four acts, one adversary, three ways to answer it.', !run && !fresh ? 'main' : '')
       + item('setup:free', 'Free play', 'Your galaxy, your rules, no last page.')
@@ -56,7 +56,7 @@ const Scenes = (() => {
       + (l.mode === 'free' ? '<label class="check"><input type="checkbox" data-set="fray"' + (l.fray ? ' checked' : '') + '> The Fray is out there</label>' : '')
       + '<div class="paint"><label>Ship <input data-set="shipName" maxlength="24" placeholder="Let the Guild choose" value="' + e(l.shipName) + '"></label><label>Paint <input type="range" min="0" max="359" data-set="hue" value="' + l.hue + '" aria-label="Paint colour"></label></div>'
       + '<label class="seed">Seed <input data-set="seed" maxlength="32" value="' + e(l.seed) + '"' + (locked ? ' disabled' : '') + ' spellcheck="false">' + (locked ? '' : btn('reseed', 'Another', { cls: 'small' })) + '</label>'
-      + '<details><summary>Have a code from a friend?</summary><div class="row"><input id="code" class="grow" value="' + e(ui.code) + '" aria-label="Galaxy code" spellcheck="false">' + btn('decode', 'Use it', { cls: 'small' }) + '</div></details>'
+      + '<details data-key="code"><summary>Have a code from a friend?</summary><div class="row"><input id="code" class="grow" value="' + e(ui.code) + '" aria-label="Galaxy code" spellcheck="false">' + btn('decode', 'Use it', { cls: 'small' }) + '</div></details>'
       + '<p class="mult">Score &times;' + multiplier(l).toFixed(2) + '</p>' + btn('launch', 'Launch', { cls: 'main wide big', key: 'Enter' }) + '<p class="dim">' + e(D.ARCHETYPES[l.archetype].first) + '</p></div></div>');
   }
 
@@ -143,8 +143,8 @@ const Scenes = (() => {
   }
 
   // -------------------------------------------------------------------- menus
-  /** @param {State} s @returns {string} */
-  function menu(s) { return frame('menubox', 'Menu', '<h2>Paused</h2><p class="dim">' + e(s.ships[0]?.name || '') + ', day ' + Math.floor(s.t / D.TICKS_PER_DAY) + '. The run saves itself.</p><div class="menu">' + btn('front:', 'Back to it', { cls: 'main wide', key: 'Esc' }) + btn('front:settings', 'Settings', { cls: 'wide' }) + btn('front:help', 'How to play', { cls: 'wide' }) + btn('copy', 'Copy this galaxy\'s code', { cls: 'wide' }) + (s.credits < 250 && s.slack > 0 ? btn('act:borrow', 'Ask the Guild for 700 credits', { cls: 'wide', title: 'Spends one slack' }) : '') + btn('title', 'Save and go to the title', { cls: 'wide' }) + btn('giveup', 'End this run', { cls: 'wide quiet' }) + '</div>'); }
+  /** @param {State} s @param {boolean} unsaved @returns {string} */
+  function menu(s, unsaved) { return frame('menubox', 'Menu', '<h2>Paused</h2><p class="dim">' + e(s.ships[0]?.name || '') + ', day ' + Math.floor(s.t / D.TICKS_PER_DAY) + '. Slack left: ' + s.slack + '.</p><p class="' + (unsaved ? 'bad' : 'dim') + '">' + (unsaved ? 'This browser will not let the game save. The run lasts as long as this tab.' : 'The run saves itself.') + '</p><div class="menu">' + btn('front:', 'Back to it', { cls: 'main wide', key: 'Esc' }) + btn('front:settings', 'Settings', { cls: 'wide' }) + btn('front:help', 'How to play', { cls: 'wide' }) + btn('copy', 'Copy this galaxy\'s code', { cls: 'wide' }) + (s.credits < 250 && s.slack > 0 ? btn('act:borrow', 'Ask the Guild for 700 credits', { cls: 'wide', title: 'Spends one slack' }) : '') + btn('title', unsaved ? 'Go to the title' : 'Save and go to the title', { cls: 'wide' }) + btn('giveup', 'End this run', { cls: 'wide quiet' }) + '</div>'); }
   /** @param {Prefs} p @param {boolean} running @returns {string} */
   function settings(p, running) {
     const slide = /** @param {'music' | 'sfx' | 'scale'} k @param {string} name @param {number} a @param {number} b @param {number} step */ (k, name, a, b, step) => '<label class="slide"><span>' + name + '</span><input type="range" min="' + a + '" max="' + b + '" step="' + step + '" value="' + p[k] + '" data-pref="' + k + '"><em>' + Math.round(p[k] * 100) + '%</em></label>';
@@ -177,7 +177,7 @@ const Scenes = (() => {
   function ask(a) { return frame('menubox', 'Are you sure?', '<h2>Are you sure?</h2><p>' + e(a.text) + '</p><div class="row">' + btn(a.act, a.yes, { cls: 'danger' }) + btn('noask', 'No', { cls: 'main', key: 'Esc' }) + '</div>'); }
 
   /** Whatever the player must look at now, or nothing.
-   *  @param {State | null} s @param {Ui} ui @param {{ run: State | null, chron: Chronicle, prefs: Prefs, date: string, old: boolean, aside: boolean }} o @returns {{ id: string, html: string }} */
+   *  @param {State | null} s @param {Ui} ui @param {{ run: State | null, chron: Chronicle, prefs: Prefs, date: string, old: boolean, aside: boolean, unsaved: boolean }} o @returns {{ id: string, html: string }} */
   function current(s, ui, o) {
     const running = !!s;
     if (ui.ask) return { id: 'ask', html: ask(ui.ask) };
@@ -186,7 +186,7 @@ const Scenes = (() => {
     if (ui.front === 'chronicle') return { id: 'chronicle', html: chronicle(o.chron) };
     if (ui.front === 'setup') return { id: 'setup', html: setup(ui) };
     if (!s || ui.front === 'title') return { id: 'title', html: title(o.run, o.chron, o.date, o.old, o.aside) };
-    if (ui.front === 'menu') return { id: 'menu', html: menu(s) };
+    if (ui.front === 'menu') return { id: 'menu', html: menu(s, o.unsaved) };
     if (ui.front === 'postcard') return { id: 'postcard', html: postcard(s, ui) };
     if (ui.front === 'name') return { id: 'name', html: naming(s, ui) };
     const p = s.pending[0];

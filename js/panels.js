@@ -4,7 +4,7 @@
 // @ts-check
 
 /** Interface state, owned by main.js and never saved with a run.
- *  @typedef {{ view: View, sheet: '' | 'jobs' | 'paths' | 'codex' | 'fleet', tab: string, codex: string, qty: number, craft: number, node: string, filter: string, speed: number, edit: boolean, loop: { a: number, ga: string, b: number, gb: string } | null, say: { npc: string, text: string } | null, goals: boolean, narrow: boolean, layers: boolean, find: string,
+ *  @typedef {{ view: View, sheet: '' | 'jobs' | 'paths' | 'codex' | 'fleet', tab: string, codex: string, qty: number, craft: number, node: string, filter: string, speed: number, edit: { name: string, hue: number } | null, loop: { a: number, ga: string, b: number, gb: string } | null, say: { npc: string, text: string } | null, goals: boolean, narrow: boolean, layers: boolean, find: string,
  *   front: '' | 'title' | 'setup' | 'menu' | 'settings' | 'help' | 'chronicle' | 'postcard' | 'name', setup: Launch, code: string, cmds: CommandId[], card: number, ask: { text: string, yes: string, act: string } | null }} Ui */
 
 const Panels = (() => {
@@ -26,7 +26,7 @@ const Panels = (() => {
   /** @param {string} text @param {number} [hue] @param {string} [tip] @returns {string} */
   function chip(text, hue, tip) { return '<span class="chip"' + (hue !== undefined ? ' style="--h:' + hue + '"' : '') + (tip ? ' data-tip="' + e(tip) + '"' : '') + '>' + text + '</span>'; }
   /** @param {string} title @param {string} body @param {string} [extra] @returns {string} */
-  function part(title, body, extra = '') { return body ? '<section class="part"><h3>' + title + extra + '</h3>' + body + '</section>' : ''; }
+  function part(title, body, extra = '') { return body ? '<section class="part" data-key="' + title + '"><h3>' + title + extra + '</h3>' + body + '</section>' : ''; }
   /** @param {{ npc?: string, look?: string, seed: number, faction: FactionId }} who `look` names a stock role, for people with no name @param {number} size @returns {string} */
   function face(who, size) { return art('face:' + (who.look || (who.npc && Atlas.CAST.some(c => c.id === who.npc) ? who.npc : '')) + ':' + who.seed + ':' + who.faction, size, size, 'face'); }
   /** @param {State} s @param {number} body @returns {string} */
@@ -51,19 +51,20 @@ const Panels = (() => {
   function goals(s, ui) {
     const st = Story.step(s);
     if (ui.narrow && !ui.goals && ui.sheet !== 'fleet') return strip(s, st);
+    const shut = ui.narrow && ui.sheet !== 'fleet' ? btn('goals', '&times;', { cls: 'x', name: 'Close' }) : '';
     if (st) {
       const n = Story.STEPS.indexOf(st) + 1;
-      return '<section class="goal ode" data-key="goal"><header>' + art('face:ode:1:free', 46, 46, 'face', true) + '<div><small>The Wake &middot; ' + n + ' of ' + Story.STEPS.length + '</small><h2>' + e(st.title) + '</h2></div></header><p>' + e(Stories.TUTORIAL_LINES[st.id]) + '</p><p class="do"><b>' + e(st.goal) + '</b></p><div class="row">'
+      return '<section class="goal ode" data-key="goal"><header>' + art('face:ode:1:free', 46, 46, 'face', true) + '<div><small>The Wake &middot; ' + n + ' of ' + Story.STEPS.length + '</small><h2>' + e(st.title) + '</h2></div>' + shut + '</header><p>' + e(Stories.TUTORIAL_LINES[st.id]) + '</p><p class="do"><b>' + e(st.goal) + '</b></p><div class="row">'
         + (st.id === 'done' ? btn('act:skip', 'Begin the round', { cls: 'main' }) : (st.at ? btn('beacon:' + st.at(s), 'Show me', { cls: 'main' }) : st.id === 'job' ? btn('sheet:jobs', 'Show me', { cls: 'main' }) : st.id === 'loop' ? btn('orders:' + (s.ships[0]?.id ?? -1), 'Show me', { cls: 'main' }) : '') + btn('act:skip', 'Skip', { cls: 'quiet', title: 'Leave the tutorial and start the campaign' })) + '</div></section>';
     }
-    if (s.story.act === 4) return lattice(s);
+    if (s.story.act === 4) return lattice(s, shut);
     const act = D.ACTS[s.story.act], all = Story.knots(s), open = all.filter(k => !s.story.knots.includes(k.id)).map(k => ({ k, p: Story.progress(s, k) })).sort((a, b) => b.p / b.k.goal - a.p / a.k.goal);
     const lead = Paths.STRANDS.map(k => open.find(o => o.k.strand === k)).filter(o => !!o), show = ui.goals ? open : open.filter(o => lead.includes(o)); // one of each kind, whichever is nearest
     const day = s.launch.mode === 'daily' ? '<p class="do">Ends in <b>' + days(D.TUNE.dailyTicks - s.t) + '</b>. Score <b>' + U.fmt(Story.score(s)) + '</b></p>' : '';
     return '<section class="goal" data-key="goal"><header><div><small>' + (act.need ? 'Act ' + act.id + ' &middot; ' + s.story.knots.length + ' of ' + act.need + ' knots' : s.launch.mode === 'daily' ? 'Daily thread' : 'Free play &middot; ' + s.story.knots.length + ' of ' + all.length + ' knots') + '</small><h2>' + e(act.need ? act.name : 'Ambitions') + '</h2></div>'
-      + (act.need ? '<span class="knots" aria-hidden="true">' + Array.from({ length: act.need }, (_, i) => '<i class="' + (i < s.story.knots.length ? 'tied' : '') + '"></i>').join('') + '</span>' : '') + '</header>' + day
+      + (act.need ? '<span class="knots" aria-hidden="true">' + Array.from({ length: act.need }, (_, i) => '<i class="' + (i < s.story.knots.length ? 'tied' : '') + '"></i>').join('') + '</span>' : '') + shut + '</header>' + day
       + '<ul class="aims">' + show.map(({ k, p }) => '<li data-key="' + k.id + '" style="--h:' + HUE[k.strand].hue + '"><span>' + HUE[k.strand].icon + ' ' + e(k.name) + '</span><em>' + U.fmt(p) + ' / ' + U.fmt(k.goal) + '</em>' + bar(p / k.goal, 'strand', k.line) + '<small>' + e(k.line) + '</small></li>').join('') + '</ul>'
-      + (open.length > lead.length ? btn('goals', ui.goals ? 'Fewer' : 'All ' + open.length, { cls: 'quiet small' }) : '') + '</section>';
+      + (open.length > lead.length && !shut ? btn('goals', ui.goals ? 'Fewer' : 'All ' + open.length, { cls: 'quiet small' }) : '') + '</section>';
   }
   /** The same, in one line, for small screens. @param {State} s @param {ReturnType<typeof Story.step>} st @returns {string} */
   function strip(s, st) {
@@ -71,17 +72,17 @@ const Panels = (() => {
     const text = st ? st.goal : storm ? 'Hold the Lattice: ' + Math.round(storm.hold) + '%' : s.story.act === 4 ? 'Finish the Starbridge' : k ? k.line + ' ' + U.fmt(Story.progress(s, k)) + ' / ' + U.fmt(k.goal) : act.line;
     return '<section class="goal strip" data-key="goal"><button type="button" data-do="goals" aria-expanded="false"><small>' + (st ? 'The Wake ' + (Story.STEPS.indexOf(st) + 1) + ' of ' + Story.STEPS.length : act.need ? 'Act ' + act.id + ', ' + s.story.knots.length + ' of ' + act.need : e(act.name)) + '</small><b>' + e(text) + '</b></button>' + (st?.id === 'done' ? btn('act:skip', 'Begin', { cls: 'main small' }) : st?.at ? btn('beacon:' + st.at(s), 'Show me', { cls: 'main small' }) : st?.id === 'job' ? btn('sheet:jobs', 'Show me', { cls: 'main small' }) : st?.id === 'loop' ? btn('orders:' + (s.ships[0]?.id ?? -1), 'Show me', { cls: 'main small' }) : '') + '</section>';
   }
-  /** Act 4 in one box. @param {State} s @returns {string} */
-  function lattice(s) {
+  /** Act 4: the bridge, then the storm. @param {State} s @param {string} shut a close button, when there is room for nothing else @returns {string} */
+  function lattice(s, shut) {
     const st = s.story.storm, y = s.systems[s.story.lattice];
     if (st) {
       const h = Story.shelter(s), k = 1 - h.guns - h.friends - h.works, friends = Story.allies(s);
-      return '<section class="goal storm" data-key="goal"><header><div><small>The Unravelling &middot; ' + days(st.until - s.t) + ' to go</small><h2>Hold the Lattice</h2></div></header>' + bar(st.hold / 100, 'hold', 'The bridge is holding at ' + Math.round(st.hold) + '%')
+      return '<section class="goal storm" data-key="goal"><header><div><small>The Unravelling &middot; ' + days(st.until - s.t) + ' to go</small><h2>Hold the Lattice</h2></div>' + shut + '</header>' + bar(st.hold / 100, 'hold', 'The bridge is holding at ' + Math.round(st.hold) + '%')
         + '<p>Holding at <b>' + Math.round(st.hold) + '%</b>. The storm lands at <b>' + Math.round(k * 100) + '%</b> strength.</p><ul class="notes"><li>Guns at the Lattice: &minus;' + Math.round(h.guns * 100) + '%</li><li data-tip="' + e(friends.join(', ') || 'Nobody yet') + '">Friends who came (' + friends.length + '): &minus;' + Math.round(h.friends * 100) + '%</li><li>Works you raised: &minus;' + Math.round(h.works * 100) + '%</li></ul>'
         + '<div class="row">' + btn('see:' + y.id, 'Show me', { cls: 'main' }) + btn('act:contribute:-1:insight', 'Give 1 insight', { why: s.insight ? '' : 'No insight left' }) + '</div></section>';
     }
     const ready = Story.raised(s);
-    return '<section class="goal" data-key="goal"><header><div><small>Act 4 &middot; The Lattice</small><h2>' + (ready ? 'Raise the bridge' : 'Finish the Starbridge') + '</h2></div></header>'
+    return '<section class="goal" data-key="goal"><header><div><small>Act 4 &middot; The Lattice</small><h2>' + (ready ? 'Raise the bridge' : 'Finish the Starbridge') + '</h2></div>' + shut + '</header>'
       + '<ul class="aims">' + Paths.STRANDS.map(k => '<li data-key="' + k + '" style="--h:' + HUE[k].hue + '"><span>' + HUE[k].icon + ' ' + Story.PIECES[k].name + '</span><em>' + Math.floor(s.story.pieces[k]) + ' / 100</em>' + bar(s.story.pieces[k] / 100, 'strand', Story.PIECES[k].also) + '<small>' + e(Story.PIECES[k].also) + '</small></li>').join('') + '</ul>'
       + (ready ? '<p>The storm comes when you raise it. Bring guns and friends first: ' + U.plural(Story.allies(s).length, 'ally', 'allies') + ' will answer.</p>' : '<p class="dim">Extra work spills over to whichever piece needs it most.</p>')
       + '<div class="row">' + (ready ? btn('act:raise', 'Raise the bridge', { cls: 'main' }) : btn('act:contribute:-1:insight', 'Give 1 insight', { why: s.insight ? '' : 'No insight to give' })) + btn('see:' + y.id, 'Show me') + '</div></section>';
@@ -274,8 +275,8 @@ const Panels = (() => {
     const st = Fleet.stats(s, x), trait = Atlas.NAMES.traits.find(t => t.id === x.captain.trait), goods = /** @type {GoodId[]} */ (Object.keys(x.cargo));
     const stat = /** @param {string} l @param {string | number} v @param {string} tip */ (l, v, tip) => '<div data-tip="' + e(tip) + '"><dt>' + l + '</dt><dd>' + v + '</dd></div>';
     return head(e(x.name), D.HULLS[x.hull].name + ' &middot; ' + doing(s, x), art('ship:' + x.hull + ':' + x.hue, 72, 48, '', true)) + '<div class="body">'
-      + (ui.edit ? '<div class="card"><label>Name <input id="shipname" maxlength="24" value="' + e(x.name) + '"></label><label>Paint <input id="shiphue" type="range" min="0" max="359" value="' + x.hue + '"></label><div class="row">' + btn('paint:' + x.id, 'Paint it', { cls: 'main' }) + btn('edit', 'Never mind', { cls: 'quiet' }) + '</div></div>' : '')
-      + '<div class="row">' + btn('follow:' + x.id, 'Find', { cls: 'small', key: 'F' }) + btn('honk:' + x.id, 'Honk', { cls: 'small', key: 'H' }) + (ui.edit ? '' : btn('edit', 'Name and paint', { cls: 'small quiet' })) + '</div>'
+      + (ui.edit ? '<div class="card"><label>Name <input id="shipname" maxlength="24" data-edit="name" value="' + e(ui.edit.name) + '"></label><label>Paint <input id="shiphue" type="range" min="0" max="359" data-edit="hue" value="' + ui.edit.hue + '"></label><div class="row">' + btn('paint:' + x.id, 'Paint it', { cls: 'main' }) + btn('edit', 'Never mind', { cls: 'quiet' }) + '</div></div>' : '')
+      + '<div class="row">' + btn('follow:' + x.id, 'Find', { cls: 'small', key: 'F' }) + btn('honk:' + x.id, 'Honk', { cls: 'small', key: 'H' }) + (ui.edit ? '' : btn('edit:' + x.id, 'Name and paint', { cls: 'small quiet' })) + '</div>'
       + '<dl class="spec">' + stat('Hold', Fleet.used(x) + ' / ' + st.cargo, 'What it can carry') + stat('Hull', Math.round(x.hp) + ' / ' + st.hp, 'At zero, the pods launch') + stat('Shield', st.shield, 'Absorbs the first of every blow') + stat('Guns', st.guns, 'Damage per order to fire. 12 or more counts as armed') + stat('Speed', st.speed.toFixed(2), 'Bigger is quicker') + stat('Survey', st.survey.toFixed(1), 'Reads a world in ' + days(Fleet.surveyTicks(s, x))) + '</dl>'
       + part('Aboard', goods.map(g => '<div class="line flat"><i style="--h:' + D.GOODS[g].hue + '">' + D.GOODS[g].icon + '</i><span>' + x.cargo[g] + ' ' + D.GOODS[g].name + '</span><em>' + (x.basis[g] ? 'paid ' + Math.round(x.basis[g] || 0) + ' each' : 'found') + '</em></div>').join('') + (x.data ? '<div class="line flat"><i style="--h:188">&#8984;</i><span>' + x.data + ' survey data</span><em>sells at any port</em></div>' : '') + x.pax.map(p => '<div class="line flat"><i style="--h:38">&#9671;</i><span>' + e(p.name) + '</span><em>to ' + e(place(s, p.to)) + '</em></div>').join('') || '<p class="dim">Empty. A ship with nothing in it is only visiting.</p>')
       + part('Standing orders', orders(s, ui, x))
