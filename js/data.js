@@ -59,13 +59,13 @@ const D = (() => {
   /** Player-built infrastructure. One of each per port.
    *  @type {Record<WorkId, WorkDef>} */
   const WORKS = {
-    teahouse: { name: 'Tea House', icon: '♨', cost: 900,  alloy: 4,  desc: 'Somewhere to sit. Mood rises, and people tell you things.' },
-    garden:   { name: 'Garden',    icon: '❀', cost: 1200, alloy: 6,  desc: 'Food and biomass grow here now, whatever the lanes are doing.' },
-    depot:    { name: 'Depot',     icon: '▤', cost: 1600, alloy: 12, desc: 'Deeper markets: prices move far less when you trade.' },
-    relay:    { name: 'Relay',     icon: '⌁', cost: 1800, alloy: 8,  desc: 'Live prices across the sector, and earlier word of the Fray.' },
-    refinery: { name: 'Workshop',  icon: '⚙', cost: 2400, alloy: 14, desc: 'What this port makes, it makes more of.' },
-    yard:     { name: 'Shipyard',  icon: '⚓', cost: 3200, alloy: 20, desc: 'Buy, fit and mend ships here.' },
-    bastion:  { name: 'Bastion',   icon: '⛨', cost: 3600, alloy: 24, desc: 'Pirates go around. The Fray finds nothing loose to pull.' },
+    teahouse: { name: 'Tea House', icon: '♨', cost: 900, alloy: 3,  desc: 'Somewhere to sit. Mood rises, and people tell you things.' },
+    garden:   { name: 'Garden',    icon: '❀', cost: 1200, alloy: 4,  desc: 'Food and biomass grow here now, whatever the lanes are doing.' },
+    depot:    { name: 'Depot',     icon: '▤', cost: 1600, alloy: 7, desc: 'Deeper markets: prices move far less when you trade.' },
+    relay:    { name: 'Relay',     icon: '⌁', cost: 1800, alloy: 6,  desc: 'Live prices across the sector, and earlier word of the Fray.' },
+    refinery: { name: 'Workshop',  icon: '⚙', cost: 2400, alloy: 9, desc: 'What this port makes, it makes more of.' },
+    yard:     { name: 'Shipyard',  icon: '⚓', cost: 3200, alloy: 12, desc: 'Buy, fit and mend ships here.' },
+    bastion:  { name: 'Bastion',   icon: '⛨', cost: 3200, alloy: 12, desc: 'Pirates go around. The Fray cannot enter while any lane here stays clean.' },
   };
   const WORK_IDS = /** @type {WorkId[]} */ (Object.keys(WORKS));
 
@@ -141,7 +141,7 @@ const D = (() => {
   const ARCHETYPES = {
     courier: {
       name: 'Courier', icon: '▸', strand: 'trade', hull: 'courier', credits: 900, cargo: {},
-      bend: 'Each contract kept in a row pays 12% more, up to +60%.', liability: 'Break one and the chain snaps to nothing.',
+      bend: 'Each contract kept in a row pays 10% more, up to +50%.', liability: 'Break one and the chain snaps to nothing.',
       first: 'Buy ore at the Belt. Carry it home.', mods: { chain: 1 },
     },
     cartographer: {
@@ -244,12 +244,12 @@ const D = (() => {
   /** @type {Record<FoeId, FoeDef>} */
   const FOES = {
     corsair:   { name: 'Corsair',       hp: 38,  guns: 7,  shield: 4,  speed: 1.1, kind: 'pirate', intents: { fire: 5, board: 3, guard: 1, flee: 1 },          loot: 140,  xp: 12, desc: 'One hull, four people, a great deal of confidence.' },
-    raider:    { name: 'Raider',        hp: 70,  guns: 11, shield: 10, speed: 1.0, kind: 'pirate', intents: { fire: 5, heavy: 2, board: 3, guard: 2 },         loot: 320,  xp: 22, desc: 'A crew that does this for a living.' },
-    reaver:    { name: 'Reaver',        hp: 130, guns: 16, shield: 20, speed: 1.0, kind: 'pirate', intents: { fire: 4, heavy: 3, board: 2, guard: 2, call: 1 }, loot: 900,  xp: 45, desc: 'Has a name, a price, and a following.' },
-    privateer: { name: 'Privateer',     hp: 105, guns: 14, shield: 24, speed: 1.1, kind: 'pirate', intents: { fire: 5, heavy: 2, guard: 3, mend: 1 },          loot: 600,  xp: 34, desc: 'Piracy with paperwork.' },
+    raider:    { name: 'Raider',        hp: 70,  guns: 11, shield: 10, speed: 1.0, kind: 'pirate', intents: { fire: 5, heavy: 2, board: 3, guard: 2 },         loot: 230,  xp: 22, desc: 'A crew that does this for a living.' },
+    reaver:    { name: 'Reaver',        hp: 130, guns: 16, shield: 20, speed: 1.0, kind: 'pirate', intents: { fire: 4, heavy: 3, board: 2, guard: 2, call: 1 }, loot: 520,  xp: 45, desc: 'Has a name, a price, and a following.' },
+    privateer: { name: 'Privateer',     hp: 105, guns: 14, shield: 24, speed: 1.1, kind: 'pirate', intents: { fire: 5, heavy: 2, guard: 3, mend: 1 },          loot: 360,  xp: 34, desc: 'Piracy with paperwork.' },
     cutter:    { name: 'Vigil cutter',  hp: 90,  guns: 12, shield: 22, speed: 1.2, kind: 'law',    intents: { fire: 5, board: 4, guard: 2 },                   loot: 120,  xp: 14, desc: 'They would rather not. They will.' },
     frayling:  { name: 'Frayling knot', hp: 52,  guns: 10, shield: 0,  speed: 0.9, kind: 'fray',   intents: { fire: 6, heavy: 2, mend: 2 },                    loot: 90,   xp: 20, desc: 'Loose ends, looking for something to be loose from.' },
-    weaver:    { name: 'Unweaver',      hp: 150, guns: 17, shield: 12, speed: 0.8, kind: 'fray',   intents: { fire: 4, heavy: 4, mend: 2, call: 1 },           loot: 400,  xp: 60, desc: 'It takes ships apart very gently.' },
+    weaver:    { name: 'Unweaver',      hp: 150, guns: 17, shield: 12, speed: 0.8, kind: 'fray',   intents: { fire: 4, heavy: 4, mend: 2, call: 1 },           loot: 260,  xp: 60, desc: 'It takes ships apart very gently.' },
     selvage:   { name: 'The Selvage',   hp: 280, guns: 22, shield: 24, speed: 0.6, kind: 'fray',   intents: { fire: 4, heavy: 5, mend: 1, guard: 2, call: 1 }, loot: 2000, xp: 150, desc: 'The edge of the cloth, coming the other way.' },
   };
 
@@ -267,41 +267,41 @@ const D = (() => {
    *  the run in Free Play. Level stats (happyPorts, topRep...) are absolute.
    *  @type {KnotDef[]} */
   const KNOTS = [
-    { id: 'purse',    act: 1, strand: 'trade',   name: 'A Working Purse',    stat: 'profit',     goal: 1200,  line: 'Clear 1,200 credits of trading profit.' },
-    { id: 'words',    act: 1, strand: 'trade',   name: 'Good Word',          stat: 'jobsKept',   goal: 4,     line: 'Keep four contracts.' },
-    { id: 'shuttle',  act: 1, strand: 'trade',   name: 'The Shuttle Moves',  stat: 'loopTrips',  goal: 6,     line: 'Complete six trips on a standing loop.' },
-    { id: 'eyes',     act: 1, strand: 'explore', name: 'Eyes Open',          stat: 'surveyed',   goal: 12,    line: 'Survey twelve worlds.' },
-    { id: 'lamps',    act: 1, strand: 'explore', name: 'Lamps Lit',          stat: 'charted',    goal: 8,     line: 'Visit eight new systems.' },
-    { id: 'boots',    act: 1, strand: 'explore', name: 'Boots on Ground',    stat: 'landings',   goal: 4,     line: 'Lead four expeditions.' },
-    { id: 'teeth',    act: 1, strand: 'combat',  name: 'Teeth Shown',        stat: 'battles',    goal: 3,     line: 'Win three fights.' },
-    { id: 'price',    act: 1, strand: 'combat',  name: 'A Name and a Price', stat: 'bounties',   goal: 1,     line: 'Collect a bounty.' },
-    { id: 'quiet',    act: 1, strand: 'combat',  name: 'Quiet Lanes',        stat: 'battles',    goal: 6,     line: 'Win six fights.' },
+    { id: 'purse',    act: 1, strand: 'trade',   name: 'A Working Purse',    stat: 'profit',     goal: 2500,  line: 'Clear 2,500 credits of trading profit.' },
+    { id: 'words',    act: 1, strand: 'trade',   name: 'Good Word',          stat: 'jobsKept',   goal: 7,     line: 'Keep seven contracts.' },
+    { id: 'shuttle',  act: 1, strand: 'trade',   name: 'The Shuttle Moves',  stat: 'loopTrips',  goal: 10,    line: 'Complete ten trips on standing loops.' },
+    { id: 'eyes',     act: 1, strand: 'explore', name: 'Eyes Open',          stat: 'surveyed',   goal: 22,    line: 'Survey twenty-two worlds.' },
+    { id: 'lamps',    act: 1, strand: 'explore', name: 'Lamps Lit',          stat: 'charted',    goal: 11,    line: 'Visit eleven new systems.' },
+    { id: 'boots',    act: 1, strand: 'explore', name: 'Boots on Ground',    stat: 'landings',   goal: 7,     line: 'Lead seven expeditions.' },
+    { id: 'teeth',    act: 1, strand: 'combat',  name: 'Teeth Shown',        stat: 'battles',    goal: 4,     line: 'Win four fights.' },
+    { id: 'price',    act: 1, strand: 'combat',  name: 'Names and Prices', stat: 'bounties',   goal: 2,     line: 'Collect two bounties.' },
+    { id: 'quiet',    act: 1, strand: 'combat',  name: 'Quiet Lanes',        stat: 'battles',    goal: 9,     line: 'Win nine fights.' },
 
-    { id: 'house',    act: 2, strand: 'trade',   name: 'A Trading House',    stat: 'profit',     goal: 12000, line: 'Clear 12,000 credits of trading profit.' },
+    { id: 'house',    act: 2, strand: 'trade',   name: 'A Trading House',    stat: 'profit',     goal: 9000,  line: 'Clear 9,000 credits of trading profit.' },
     { id: 'ports',    act: 2, strand: 'trade',   name: 'Known at the Dock',  stat: 'portsTraded', goal: 14,   line: 'Trade at fourteen different ports.' },
     { id: 'happy',    act: 2, strand: 'trade',   name: 'Fed and Warm',       stat: 'happyPorts', goal: 6,     line: 'Have six ports you serve above 70 mood.' },
-    { id: 'word2',    act: 2, strand: 'trade',   name: 'Kept Promises',      stat: 'jobsKept',   goal: 12,    line: 'Keep twelve contracts.' },
-    { id: 'atlas',    act: 2, strand: 'explore', name: 'A Decent Atlas',     stat: 'surveyed',   goal: 45,    line: 'Survey forty-five worlds.' },
-    { id: 'edges',    act: 2, strand: 'explore', name: 'Past the Edge',      stat: 'sectors',    goal: 5,     line: 'Set foot in five sectors.' },
+    { id: 'word2',    act: 2, strand: 'trade',   name: 'Kept Promises',      stat: 'jobsKept',   goal: 20,    line: 'Keep twenty contracts.' },
+    { id: 'atlas',    act: 2, strand: 'explore', name: 'A Decent Atlas',     stat: 'surveyed',   goal: 80,    line: 'Survey eighty worlds.' },
+    { id: 'edges',    act: 2, strand: 'explore', name: 'Past the Edge',      stat: 'sectors',    goal: 6,     line: 'Set foot in six sectors.' },
     { id: 'wonder',   act: 2, strand: 'explore', name: 'Something Vast',     stat: 'wonders',    goal: 1,     line: 'Survey a wonder.' },
-    { id: 'shelf',    act: 2, strand: 'explore', name: 'A Full Shelf',       stat: 'relics',     goal: 5,     line: 'Recover five relics.' },
-    { id: 'lanes',    act: 2, strand: 'combat',  name: 'The Long Patrol',    stat: 'battles',    goal: 14,    line: 'Win fourteen fights.' },
-    { id: 'prices',   act: 2, strand: 'combat',  name: 'Three Names',        stat: 'bounties',   goal: 3,     line: 'Collect three bounties.' },
-    { id: 'nests',    act: 2, strand: 'combat',  name: 'Loose Ends',         stat: 'purged',     goal: 3,     line: 'Purge three Fray nests.' },
+    { id: 'shelf',    act: 2, strand: 'explore', name: 'A Full Shelf',       stat: 'relics',     goal: 4,     line: 'Recover four relics.' },
+    { id: 'lanes',    act: 2, strand: 'combat',  name: 'The Long Patrol',    stat: 'battles',    goal: 22,    line: 'Win twenty-two fights.' },
+    { id: 'prices',   act: 2, strand: 'combat',  name: 'The Short List',     stat: 'bounties',   goal: 6,     line: 'Collect six bounties.' },
+    { id: 'nests',    act: 2, strand: 'combat',  name: 'Loose Ends',         stat: 'purged',     goal: 4,     line: 'Purge four Fray nests.' },
     { id: 'safe',     act: 2, strand: 'combat',  name: 'Doors Unlocked',     stat: 'safeSystems', goal: 5,    line: 'Make five inhabited systems safe.' },
 
-    { id: 'empire',   act: 3, strand: 'trade',   name: 'The Whole Cloth',    stat: 'profit',     goal: 45000, line: 'Clear 45,000 credits of trading profit.' },
+    { id: 'empire',   act: 3, strand: 'trade',   name: 'The Whole Cloth',    stat: 'profit',     goal: 25000, line: 'Clear 25,000 credits of trading profit.' },
     { id: 'works',    act: 3, strand: 'trade',   name: 'Things That Stay',   stat: 'works',      goal: 8,     line: 'Have eight Works standing.' },
     { id: 'joy',      act: 3, strand: 'trade',   name: 'Festival Weather',   stat: 'joyPorts',   goal: 5,     line: 'Have five ports you serve above 85 mood.' },
     { id: 'relief',   act: 3, strand: 'trade',   name: 'Nothing Crosses Alone', stat: 'relieved', goal: 5,    line: 'Answer five relief contracts.' },
-    { id: 'survey3',  act: 3, strand: 'explore', name: 'The Great Chart',    stat: 'surveyed',   goal: 90,    line: 'Survey ninety worlds.' },
-    { id: 'wonders',  act: 3, strand: 'explore', name: 'Five Impossible Things', stat: 'wonders', goal: 3,    line: 'Survey three wonders.' },
+    { id: 'survey3',  act: 3, strand: 'explore', name: 'The Great Chart',    stat: 'surveyed',   goal: 200,   total: true, line: 'Survey two hundred worlds in all.' },
+    { id: 'wonders',  act: 3, strand: 'explore', name: 'Impossible Things', stat: 'wonders', goal: 3,    total: true, line: 'Survey three wonders in all.' },
     { id: 'lore',     act: 3, strand: 'explore', name: 'The Story So Far',   stat: 'fragments',  goal: 10,    line: 'Piece together ten fragments.' },
     { id: 'woven',    act: 3, strand: 'explore', name: 'Your Own Lanes',     stat: 'woven',      goal: 2,     line: 'Weave two new lanes.' },
     { id: 'purge3',   act: 3, strand: 'combat',  name: 'Hold the Hem',       stat: 'purged',     goal: 8,     line: 'Purge eight Fray nests.' },
     { id: 'weavers',  act: 3, strand: 'combat',  name: 'Unweavers Unmade',   stat: 'weavers',    goal: 3,     line: 'Defeat three Unweavers.' },
     { id: 'cleanse',  act: 3, strand: 'combat',  name: 'Clean Thread',       stat: 'cleansed',   goal: 4,     line: 'Clear the Fray from four systems.' },
-    { id: 'fleet',    act: 3, strand: 'combat',  name: 'Every Name on the Board', stat: 'bounties', goal: 5,  line: 'Collect five bounties.' },
+    { id: 'fleet',    act: 3, strand: 'combat',  name: 'Every Name on the Board', stat: 'bounties', goal: 9,  line: 'Collect nine bounties.' },
   ];
   /** Stats that describe the present rather than accumulate.
    *  @type {StatKey[]} */
@@ -317,14 +317,14 @@ const D = (() => {
     spacing: 17,             // typical lane length in map units
     fuelCost: 0.22,          // credits per map unit per point of hull fuel
     hopTicks: [4, 11],       // in-system hop duration, nearest to farthest
-    ecoEvery: 5, ecoPull: 0.022,
+    ecoEvery: 5, ecoPull: 0.04,
     priceHi: 2.2, priceLo: 0.2, spread: 0.04,
-    surveyTicks: 14, dataBase: 14, dataPrice: 7,
+    surveyTicks: 30, dataBase: 11, dataPrice: 3.2, surveyEbb: 5,
     rank: [40, 120, 260, 480, 800],
     jobSlots: 4, jobOffers: 26,
     craft: 0.55, craftMax: 130, pirateEvery: 46,
-    intercept: 0.42,
-    frayWake: 1500, frayGrow: 0.95, fraySpread: 300, fraySeed: 14,
+    intercept: 0.2,
+    frayWake: 1500, frayGrow: 0.9, fraySpread: 420, fraySeed: 14,
     charterEvery: 4,         // free play: total ranks between drafts
     dailyTicks: 2400,
     lateFee: 0.25,

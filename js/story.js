@@ -66,7 +66,7 @@ const Story = (() => {
     return { ok: true, msg: 'Good luck, Seven.' };
   }
   /** @param {State} s @param {KnotDef} k @returns {number} progress toward a knot, 0..goal */
-  function progress(s, k) { return U.clamp(s.stats[k.stat] - (D.LEVEL_STATS.includes(k.stat) ? 0 : s.story.base[k.stat] || 0), 0, k.goal); }
+  function progress(s, k) { return U.clamp(s.stats[k.stat] - (k.total || D.LEVEL_STATS.includes(k.stat) ? 0 : s.story.base[k.stat] || 0), 0, k.goal); }
   /** The knots on the table: this act's in a campaign, all of them in Free Play.
    *  @param {State} s @returns {KnotDef[]} */
   function knots(s) { return s.story.act === 5 ? D.KNOTS : D.KNOTS.filter(k => k.act === s.story.act); }
@@ -134,13 +134,16 @@ const Story = (() => {
   function allies(s) {
     const out = D.FACTION_IDS.filter(f => f !== 'free' && s.rep[f] >= 25).map(f => D.FACTIONS[f].name);
     for (const n of Object.values(s.npcs)) if (n.alive && n.role !== 'crew' && n.bond >= 35) out.push(n.name);
+    if (s.flags.stance_hold) out.push('The Vigil patrols you asked for');
+    if (s.flags.stance_listen) out.push('Eleven boxes of sealed archive');
+    if (s.flags.stance_leave) out.push('A lifeboat at every port');
     if (s.stats.happyPorts >= 4) out.push(U.plural(s.stats.happyPorts, 'grateful port'));
     return out;
   }
   /** Share of the storm being held off, and why. @param {State} s @returns {{ guns: number, friends: number, works: number }} */
   function shelter(s) {
     const guns = s.ships.filter(x => x.sys === s.story.lattice && !x.leg).reduce((t, x) => t + Fleet.stats(s, x).guns, 0);
-    return { guns: Math.min(0.35, guns / 170), friends: Math.min(0.35, allies(s).length * 0.05), works: Math.min(0.15, s.stats.works * 0.02) };
+    return { guns: Math.min(0.42, guns / 160), friends: Math.min(0.35, allies(s).length * 0.05), works: Math.min(0.15, s.stats.works * 0.02) };
   }
   const STORM = 480, WAVES = [0.18, 0.45, 0.72, 0.92];
   /** @param {State} s @returns {Result} begin the storm, on your terms */
@@ -159,7 +162,7 @@ const Story = (() => {
     const st = s.story.storm;
     if (!st) return;
     const h = shelter(s);
-    st.hold -= 0.27 * (1 - h.guns - h.friends - h.works) * (1 + Paths.mod(s, 'fraySpeed') * 0.4);
+    st.hold -= 0.19 * (1 - h.guns - h.friends - h.works) * (1 + Paths.mod(s, 'fraySpeed') * 0.4);
     const w = s.flags.waves || 0;
     if (w < WAVES.length && s.t >= st.from + STORM * WAVES[w]) {
       s.flags.waves = w + 1;
@@ -228,7 +231,7 @@ const Story = (() => {
   function surveyed(s, _sys) { give(s, 'explore', D.BRIDGE.survey); }
   /** @param {State} s @param {Battle} b @returns {void} */
   function defeated(s, b) {
-    if (s.story.storm && b.sys === s.story.lattice) s.story.storm.hold = Math.min(100, s.story.storm.hold + (b.foe === 'selvage' ? 25 : 10));
+    if (s.story.storm && b.sys === s.story.lattice) s.story.storm.hold = Math.min(100, s.story.storm.hold + (b.foe === 'selvage' ? 25 : 12));
     else give(s, 'combat', b.nest ? D.BRIDGE.purge : 6);
   }
 

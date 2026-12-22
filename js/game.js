@@ -105,6 +105,7 @@ const Game = (() => {
     engage: (/** @type {State} */ s, /** @type {number} */ ship, /** @type {number} */ craft) => withShip(s, ship, x => {
       const c = s.crafts.find(o => o.id === craft);
       if (!c || !c.foe || c.sys !== x.sys || c.leg || x.leg?.kind === 'lane') return { ok: false, msg: 'Get into the same system first.' };
+      if (s.t - (s.seen['wary' + c.id] ?? -999) < 40) return { ok: false, msg: c.name + ' is watching for you now. Give it a while.' };
       return Battle.start(s, x, { craft: c, why: 'You find ' + c.name + ' before ' + c.name + ' finds you.' });
     }),
     // trade
@@ -131,6 +132,13 @@ const Game = (() => {
     learn: (/** @type {State} */ s, /** @type {string} */ id) => Paths.learn(s, id),
     weave: (/** @type {State} */ s, /** @type {number} */ a, /** @type {number} */ b) => Fleet.weave(s, a, b),
     contribute: (/** @type {State} */ s, /** @type {number} */ ship, /** @type {GoodId | 'insight'} */ what) => Story.contribute(s, Fleet.byId(s, ship) || null, what),
+    borrow: (/** @type {State} */ s) => {
+      if (s.credits >= 250) return { ok: false, msg: 'The Guild helps people who need it. You are not there yet.' };
+      if (s.slack < 1) return { ok: false, msg: 'The Guild has no more slack to give. Survey a world and sell the reading: that costs nothing.' };
+      s.slack--; s.credits += 700;
+      News.add(s, 'you', 'odd', 'The Guild quietly covers you. ' + (s.slack ? U.plural(s.slack, 'favour') + ' left.' : 'That was the last favour.'));
+      return { ok: true, msg: '+700 credits, and a look.' };
+    },
     raise: (/** @type {State} */ s) => Story.raise(s),
     // small pleasures
     look: (/** @type {State} */ s) => { s.flags.looked = s.t || 1; return { ok: true }; },
@@ -157,7 +165,7 @@ const Game = (() => {
       if (!p) return { ok: false, msg: 'There is nobody to pet yet. Survey a living world.' };
       s.flags.petted = (s.flags.petted || 0) + 1;
       signal({ cue: 'pet' });
-      return { ok: true, msg: U.fill(U.pick(s, Stories.LINES.pet.any || Object.values(Stories.LINES.pet)[0]), { PET: p.name }) };
+      return { ok: true, msg: U.fill(U.pick(s, Stories.LINES.pet.any || Object.values(Stories.LINES.pet)[0]), { PET: p.name, FOOD: p.food }) };
     },
   };
   /** @typedef {typeof verbs} Verbs */

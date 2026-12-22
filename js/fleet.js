@@ -304,6 +304,7 @@ const Fleet = (() => {
       if (got) extra = ' Brought home ' + got + ' ' + D.GOODS[g === 'RELIC' ? 'CRYSTAL' : g].name + '.';
     }
     Paths.stitch(s, 'explore', 188 + (b.life ? -60 : 0), 1 + n / 14);
+    if (s.stats.surveyed % 20 === 0) { const t = World.fragment(s); if (t) extra += ' The readings add up to something: "' + t + '".'; }
     if (y.bodies.every(o => o.scan) && y.known < 3) {
       y.known = 3;
       Paths.gain(s, 'explore', 6);
@@ -315,6 +316,10 @@ const Fleet = (() => {
         News.add(s, 'you', 'good', y.name + ' surveyed. ' + y.note + ' +1 insight.', y.id);
         World.fragment(s);
       }
+    }
+    if (y.fray > 0) { // to read a place properly is to remind it what it is
+      Fray.ebb(s, y, D.TUNE.surveyEbb);
+      extra += ' The Fray here loosens to ' + Math.round(y.fray) + '%.';
     }
     Jobs.surveyed(s, y.id);
     Story.surveyed(s, y.id);
@@ -407,16 +412,21 @@ const Fleet = (() => {
     }
     if (ship.data) sellQuiet(s, ship);
     if (sold) { o.trips++; Paths.stat(s, 'loopTrips'); if (s.t % 3 === 0) Game.signal({ cue: 'sell' }); }
-    const smart = Paths.mod(s, 'smartLoop'), only = smart ? null : stop.buy;
-    const best = smart || only ? Eco.bestTrade(s, at, to, free(s, ship), { only, purse: s.credits }) : null;
-    if (best && best.profit > 0) Eco.buy(s, ship, best.good, best.n);
+    const smart = Paths.mod(s, 'smartLoop');
+    /** @param {number} from @param {number} dest @param {GoodId | null} want @returns {{ good: GoodId, n: number, profit: number } | null} */
+    const cargo = (from, dest, want) => smart || want ? Eco.bestTrade(s, from, dest, free(s, ship), { only: smart ? null : want, purse: s.credits }) : null;
+    const best = cargo(at, to, stop.buy), then = o.stops[next], after = o.stops[(next + 1) % o.stops.length];
+    const fuel = plan(s, ship, to)?.cost || 0, ahead = cargo(to, after.body, then.buy)?.profit || 0;
+    const pays = (best?.profit || 0) + ahead * 0.8 > fuel * 2 + 12; // never burn fuel for nothing
+    if (best && pays) Eco.buy(s, ship, best.good, best.n);
     if (ship.hp < stats(s, ship).hp * 0.6 && s.credits > 300) repair(s, ship);
     o.profit += s.credits - before;
     o.i = next;
     delete o.paused;
-    if (!best && !sold) { // neither leg pays just now: let the markets breathe
+    if (!pays) { // neither leg pays just now: let the markets breathe
       o.paused = 'waiting for a better margin';
-      ship.busy = 36; ship.task = 'hold';
+      ship.busy = 24; ship.task = 'hold';
+      o.i = (next + o.stops.length - 1) % o.stops.length;
       return;
     }
     go(s, ship, to);

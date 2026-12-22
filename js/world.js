@@ -42,6 +42,9 @@ const World = (() => {
   function closed(s, body) { return s.events.some(e => eventDef(e.def).fx.closed && touches(s, e, body >> 4, body)); }
   /** @param {State} s @param {number} sys @returns {boolean} a Bastion stands here */
   function warded(s, sys) { return s.systems[sys].bodies.some(b => b.port?.works.includes('bastion') && !b.port.silent); }
+  /** A Bastion holds for as long as one lane out of the system is clean.
+   *  @param {State} s @param {number} sys @returns {boolean} */
+  function holds(s, sys) { return warded(s, sys) && s.systems[sys].links.some(n => s.systems[n].fray < 60); }
   /** @param {State} s @param {FactionId} f @param {number} n @returns {void} */
   function rep(s, f, n) { if (f !== 'free') s.rep[f] = Math.round(U.clamp(s.rep[f] + n, -100, 100) * 10) / 10; }
 
@@ -130,7 +133,6 @@ const World = (() => {
     if (!c.npc && v.who) {
       if (s.npcs[v.who]) c.npc = v.who;
       else if (v.who === 'contact' && c.body >= 0 && Eco.port(s, c.body)) c.npc = Npc.contact(s, c.body).id;
-      else if (v.who === 'captain') { const r = Object.values(s.npcs).filter(n => n.role === 'captain' && n.alive); if (r.length) c.npc = U.pick(s, r).id; }
     }
     s.pending.push({ kind: 'vignette', def: v.id, ctx: c });
     Game.signal({ cue: 'open' });
@@ -285,5 +287,5 @@ const World = (() => {
     if (at) begin(s, def.id, at.sys, at.body);
   }
 
-  return { eventDef, vignetteDef, shifts, danger, speed, data, closed, warded, rep, fragment, befriend, apply, vars, present, maybe, expedition, locked, chances, choose, begin, settle, tick };
+  return { eventDef, vignetteDef, shifts, danger, speed, data, closed, warded, holds, rep, fragment, befriend, apply, vars, present, maybe, expedition, locked, chances, choose, begin, settle, tick };
 })();

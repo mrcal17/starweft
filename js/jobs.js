@@ -59,7 +59,7 @@ const Jobs = (() => {
     const p = Eco.port(s, from);
     if (!p) return null;
     const y = s.systems[from >> 4], d = U.hops(s.systems, [y.id]);
-    const big = Math.max(...s.ships.map(x => Fleet.stats(s, x).cargo)), rich = 1 + Paths.totalRank(s) * 0.07;
+    const big = Math.max(...s.ships.map(x => Fleet.stats(s, x).cargo)), rich = 1 + Paths.totalRank(s) * 0.02;
     if (kind === 'haul' || kind === 'relief') {
       const eats = /** @type {GoodId[]} */ (Object.keys(D.PORTS[p.kind].eats)).filter(g => D.GOODS[g].cls !== 'rare');
       if (kind === 'relief') { if (!eats.includes('MEDS')) eats.push('MEDS'); if (!eats.includes('FOOD')) eats.push('FOOD'); }
@@ -67,11 +67,11 @@ const Jobs = (() => {
       if (!good) return null;
       const src = source(s, from, good, d);
       if (!src) return null;
-      const need = Math.round(U.clamp(big * U.range(s, 0.45, 0.95), 5, Math.max(8, p.cap[good] * 0.7))), base = D.GOODS[good].base;
+      const need = Math.round(U.clamp(big * U.range(s, 0.45, 0.95), 5, Math.max(8, Math.min(48, p.cap[good] * 0.7)))), base = D.GOODS[good].base;
       const from2 = Eco.body(s, src.id).port?.name || '';
       return offer(s, {
         kind, good, from, target: from, need, hops: src.hops, rep: kind === 'relief' ? 6 : 3,
-        pay: (need * base * (kind === 'relief' ? 1.25 : 1.6) + 70 + src.hops * 35) * rich,
+        pay: (need * base * (kind === 'relief' ? 1.05 : 1.1) + 55 + src.hops * 28) * rich,
         title: (kind === 'relief' ? 'Relief for ' : D.GOODS[good].name + ' for ') + p.name,
         brief: p.name + ' is down to ' + Math.round(Eco.fill(p, good) * 100) + '% ' + D.GOODS[good].name.toLowerCase() + '. ' + (src.hops ? from2 + ', ' + U.plural(src.hops, 'lane') + ' away, makes it.' : from2 + ', in this system, makes it.'),
       });
@@ -81,20 +81,20 @@ const Jobs = (() => {
       if (!to.length) return null;
       const target = U.pick(s, to), q = /** @type {Port} */ (Eco.port(s, target)), who = U.pick(s, Atlas.NAMES.first) + ' ' + U.pick(s, Atlas.NAMES.last), hops = d[target >> 4];
       const why = U.pick(s, ['a new job', 'a wedding', 'a funeral', 'an apology', 'a second opinion', 'a grandchild', 'the good schools', 'a debt', 'a reunion', 'a chess match', 'an inheritance', 'no reason they will share']);
-      return offer(s, { kind, from, target, need: 1, hops, pay: (80 + hops * 62) * rich, title: who + ' to ' + q.name, brief: 'One berth, one bag. Going to ' + q.name + ' for ' + why + '.' });
+      return offer(s, { kind, from, target, need: 1, hops, pay: (70 + hops * 46) * rich, title: who + ' to ' + q.name, brief: 'One berth, one bag. Going to ' + q.name + ' for ' + why + '.' });
     }
     if (kind === 'survey') {
       const spots = s.systems.filter(t => t.known >= 1 && t.known < 3 && d[t.id] >= 1 && d[t.id] <= 7 && t.bodies.filter(b => !b.scan).length >= 2 && !s.jobs.some(j => j.state !== 'gone' && j.kind === 'survey' && j.target === t.id));
       if (!spots.length) return null;
       const t = /** @type {Sys} */ (U.weighted(s, spots, x => (x.wonder ? 3 : 1) / d[x.id])), need = Math.min(5, t.bodies.filter(b => !b.scan).length);
-      return offer(s, { kind, from, target: t.id, need, hops: d[t.id], pay: (70 + need * 85 + d[t.id] * 45 + t.danger * 200) * rich, title: 'Read ' + t.name, brief: 'Survey ' + U.plural(need, 'world') + ' at ' + t.name + ', ' + U.plural(d[t.id], 'lane') + ' out. The old charts disagree with each other.' });
+      return offer(s, { kind, from, target: t.id, need, hops: d[t.id], pay: (60 + need * 48 + d[t.id] * 32 + t.danger * 150) * rich, title: 'Read ' + t.name, brief: 'Survey ' + U.plural(need, 'world') + ' at ' + t.name + ', ' + U.plural(d[t.id], 'lane') + ' out. The old charts disagree with each other.' });
     }
     if (kind === 'recover') {
       const spots = s.systems.filter(t => t.known >= 1 && d[t.id] <= 6 && t.fray < 40).flatMap(t => t.bodies.filter(b => b.sites.some(x => !x.done && x.kind !== 'nest') && !s.jobs.some(j => j.state !== 'gone' && j.kind === 'recover' && j.target === b.id)));
       if (!spots.length) return null;
       const b = U.pick(s, spots), hops = d[b.id >> 4], site = /** @type {Site} */ (b.sites.find(x => !x.done && x.kind !== 'nest'));
       const what = U.pick(s, ['a family bible', 'a flight recorder', 'a crate of letters', 'a brass bell', 'the third key', 'a seed vault drawer', 'a very old kettle', 'the original survey', 'a wedding ring', 'an unposted parcel']);
-      return offer(s, { kind, from, target: b.id, need: 1, hops, pay: (240 + hops * 70) * rich, title: 'Something left at ' + b.name, brief: 'Somebody left ' + what + ' at the ' + site.name.toLowerCase() + ' on ' + b.name + '. Survey the world, land, bring it back into the story.' });
+      return offer(s, { kind, from, target: b.id, need: 1, hops, pay: (180 + hops * 42) * rich, title: 'Something left at ' + b.name, brief: 'Somebody left ' + what + ' at the ' + site.name.toLowerCase() + ' on ' + b.name + '. Survey the world, land, bring it back into the story.' });
     }
     if (kind === 'bounty') {
       const spots = s.systems.filter(t => t.known >= 1 && d[t.id] >= 1 && d[t.id] <= 6 && t.id !== s.home && World.danger(s, t.id) > 0.05 && !s.crafts.some(c => c.npc && c.sys === t.id));
@@ -105,13 +105,13 @@ const Jobs = (() => {
       s.npcs[id] = n;
       const craft = Npc.spawn(s, 'pirate', t.id, { npc: id, foe, faction: 'severed', name: n.name, hue: 350, wait: 9999 });
       n.craft = craft.id;
-      const hops = d[t.id], pay = ({ corsair: 420, raider: 780, reaver: 1900 })[/** @type {'corsair'} */ (foe)] * (1 + Paths.mod(s, 'bounty')) + hops * 60;
+      const hops = d[t.id], pay = ({ corsair: 260, raider: 480, reaver: 950 })[/** @type {'corsair'} */ (foe)] * (1 + Paths.mod(s, 'bounty')) + hops * 60;
       return offer(s, { kind, from, target: t.id, need: 1, craft: craft.id, hops, rep: 5, pay: pay * rich, title: 'Wanted: ' + n.name, brief: 'A ' + D.FOES[foe].name.toLowerCase() + ', last seen at ' + t.name + ', ' + U.plural(hops, 'lane') + ' out. ' + D.FOES[foe].desc });
     }
     const spots = s.systems.filter(t => t.fray >= 30 && t.known >= 1 && d[t.id] <= 9 && t.bodies.some(b => b.sites.some(x => x.kind === 'nest' && !x.done)) && !s.jobs.some(j => j.state !== 'gone' && j.kind === 'purge' && j.target === t.id));
     if (!spots.length) return null;
     const t = spots.reduce((a, b) => d[b.id] < d[a.id] ? b : a);
-    return offer(s, { kind: 'purge', from, target: t.id, need: 1, hops: d[t.id], rep: 6, pay: (520 + t.fray * 8 + d[t.id] * 60) * rich, title: 'Clear the nest at ' + t.name, brief: 'The Fray has knotted at ' + t.name + '. Survey the world it sits on, then go in armed.' });
+    return offer(s, { kind: 'purge', from, target: t.id, need: 1, hops: d[t.id], rep: 6, pay: (340 + t.fray * 4 + d[t.id] * 40) * rich, title: 'Clear the nest at ' + t.name, brief: 'The Fray has knotted at ' + t.name + '. Survey the world it sits on, then go in armed.' });
   }
 
   /** @param {State} s @returns {void} keep the boards stocked near the player */
@@ -141,7 +141,7 @@ const Jobs = (() => {
   function worth(s, j) {
     let k = 1 + Paths.mod(s, 'jobPay');
     if (j.pledged) k *= 1.6;
-    if (Paths.mod(s, 'chain')) k *= 1 + Math.min(0.6, s.streak * 0.12);
+    if (Paths.mod(s, 'chain')) k *= 1 + Math.min(0.5, s.streak * 0.1);
     if (Paths.mod(s, 'ghostManifest')) k *= j.hops >= 5 ? 1.7 : j.hops < 2 ? 0.67 : 1;
     const p = Eco.port(s, j.from);
     if (Paths.mod(s, 'smallTable') && p) k *= p.mood < 45 ? 2 : p.mood > 70 ? 0.8 : 1;

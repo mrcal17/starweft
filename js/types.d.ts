@@ -72,7 +72,7 @@ interface FoeDef { name: string; hp: number; guns: number; shield: number; speed
 
 /** A knot: one goal. Campaign acts ask for N knots from a set; Free Play shows
  *  the same definitions as open-ended ambitions. `stat` reads State.stats. */
-interface KnotDef { id: string; act: 1 | 2 | 3; strand: Strand; name: string; stat: StatKey; goal: number; line: string; }
+interface KnotDef { id: string; /** counts from the start of the run, not the act */ total?: boolean; act: 1 | 2 | 3; strand: Strand; name: string; stat: StatKey; goal: number; line: string; }
 interface ActDef { id: number; name: string; scale: string; need: number; line: string; }
 
 // ------------------------------------------------------- content: worlds & text

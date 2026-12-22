@@ -155,7 +155,10 @@ const Npc = (() => {
     if (c.kind === 'hauler' || c.kind === 'captain') {
       if (c.good && c.dest >= 0 && c.dest >> 4 === c.sys) {
         const p = Eco.port(s, c.dest);
-        if (p) p.stock[c.good] = Math.min(p.cap[c.good], p.stock[c.good] + c.n);
+        if (p) {
+          p.stock[c.good] = Math.min(p.cap[c.good], p.stock[c.good] + c.n);
+          if (sys.known >= 2 && U.chance(s, 0.03)) News.say(s, 'hauler', 'good', { GOOD: D.GOODS[c.good].name.toLowerCase(), PORT: p.name, SYS: sys.name }, c.sys);
+        }
         c.good = null; c.n = 0;
       }
       const here = sys.bodies.filter(b => Eco.port(s, b.id));
@@ -203,6 +206,7 @@ const Npc = (() => {
     }
     if (c.kind === 'colonist') { World.settle(s, c); return; }
     if (c.kind === 'whale') {
+      if (sys.known >= 2 && U.chance(s, 0.12)) News.say(s, 'whale', 'good', { SYS: sys.name }, c.sys);
       for (const b of sys.bodies) if (b.port) b.port.mood = Math.min(100, b.port.mood + 3);
       if (s.ships.some(x => x.sys === c.sys && !x.leg) && s.t - (s.seen['whale' + c.id] ?? -9999) > 600) {
         s.seen['whale' + c.id] = s.t;

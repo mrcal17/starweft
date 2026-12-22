@@ -57,6 +57,7 @@ const Battle = (() => {
       them: { hp, max: hp, shield: Math.round(def.shield * grow), guns: Math.round(def.guns * grow), intent: 'fire', n: 0, charged: false },
       log: [o.why], over: null, job: -1, loot: [], nest: o.nest,
     };
+    if (npc) b.log.push(b.name + ': "' + Npc.line(s, s.npcs[npc], 'fightStart') + '"');
     intend(s, b);
     if (ship.order && ship.order.kind !== 'scan' && ship.order.kind !== 'land') { // ships on standing orders handle it themselves
       while (!b.over) round(s, b, advise(s, b));
@@ -192,6 +193,7 @@ const Battle = (() => {
   /** Settle what the fight changed. @param {State} s @param {Battle} b @returns {void} */
   function close(s, b) {
     const ship = lead(s, b), def = D.FOES[b.foe], y = s.systems[b.sys], craft = s.crafts.find(c => c.id === b.craft);
+    if (b.npc && (b.over === 'won' || b.over === 'lost')) b.log.push(b.name + ': "' + Npc.line(s, s.npcs[b.npc], b.over === 'won' ? 'fightLose' : 'fightWin') + '"');
     if (b.over === 'won') {
       const st = Fleet.stats(s, ship), cash = Math.round(def.loot * Math.max(0.2, 1 + Paths.mod(s, 'salvage')) * U.range(s, 0.8, 1.2));
       s.credits += cash; ship.earned += cash; ship.wins++;
@@ -214,13 +216,13 @@ const Battle = (() => {
       Game.signal({ cue: 'win' });
     } else if (b.over === 'lost') {
       Game.signal({ cue: 'lose' });
-      if (def.kind === 'law' || (def.kind === 'pirate' && U.chance(s, 0.6))) {
+      if (s.story.act === 0 || def.kind === 'law' || (def.kind === 'pirate' && U.chance(s, 0.6))) {
         ship.cargo = {}; ship.basis = {}; ship.src = {}; ship.data = 0;
         ship.hp = Math.max(4, Fleet.stats(s, ship).hp * 0.12);
         News.add(s, 'you', 'bad', b.name + ' emptied ' + ship.name + ' to the ribs at ' + y.name + ' and left it drifting.', b.sys);
         b.loot.push('They took everything but the engine.');
       } else { b.loot.push(ship.name + ' is gone.'); Fleet.lose(s, ship, b.name + ' at ' + y.name + '.'); }
-    } else if (craft) craft.wait = Math.max(craft.wait, 80);
+    } else if (craft) { craft.wait = Math.max(craft.wait, 80); s.seen['wary' + craft.id] = s.t; }
     if (b.over === 'gone' && craft && def.kind === 'pirate') { craft.path = [U.pick(s, y.links)]; craft.wait = 0; }
     if (b.over !== 'won' && def.kind === 'law') World.rep(s, b.faction, -3);
     if (b.over === 'won' && def.kind === 'law') World.rep(s, b.faction, -12);

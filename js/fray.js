@@ -10,7 +10,7 @@ const Fray = (() => {
     methodical: { name: 'Methodical', desc: 'It takes the nearest lane, every time.',         pace: 1,    grow: 1,    want: (s, y, h) => 1 / (1 + h) },
     patient:    { name: 'Patient',    desc: 'It waits longer, and arrives stronger.',         pace: 1.3,  grow: 1.25, want: (s, y, h) => 1 / (1 + h) },
     hungry:     { name: 'Hungry',     desc: 'It goes where the people are.',                  pace: 0.9,  grow: 0.95, want: (s, y) => y.bodies.some(b => b.port) ? 3 : 0.4 },
-    homesick:   { name: 'Homesick',   desc: 'It knows where you live, and is walking there.', pace: 1.05, grow: 1,    want: (s, y, h) => 1 / Math.pow(1 + h, 3) },
+    homesick:   { name: 'Homesick',   desc: 'It knows where you live, and is walking there.', pace: 1.25, grow: 1,    want: (s, y, h) => 1 / Math.pow(1 + h, 3) },
   };
 
   /** @param {State} s @returns {void} */
@@ -41,10 +41,10 @@ const Fray = (() => {
   /** Choose, and announce, where it goes next. @param {State} s @returns {void} */
   function choose(s) {
     const t = TEMPERS[s.fray.temper], d = U.hops(s.systems, [s.home]), lanes = [];
-    for (const y of s.systems) if (y.fray >= 60) for (const n of y.links) if (s.systems[n].fray < 8 && !World.warded(s, n)) lanes.push({ from: y.id, to: n });
+    for (const y of s.systems) if (y.fray >= 60) for (const n of y.links) if (s.systems[n].fray < 8 && !World.holds(s, n)) lanes.push({ from: y.id, to: n });
     if (!lanes.length) { s.fray.next = null; return; }
     const pick = U.weighted(s, lanes, l => t.want(s, s.systems[l.to], d[l.to]) + 0.02) || lanes[0];
-    const speed = Math.max(0.3, 1 + Paths.mod(s, 'fraySpeed')) * pace(s) * (1 + held(s) * 0.05);
+    const speed = Math.max(0.3, 1 + Paths.mod(s, 'fraySpeed')) * pace(s) * (1 + Math.min(0.5, held(s) * 0.012));
     s.fray.next = { from: pick.from, to: pick.to, at: s.t + Math.round(D.TUNE.fraySpread * t.pace / speed) };
   }
   /** It moves faster in later acts. @param {State} s @returns {number} */
@@ -96,7 +96,7 @@ const Fray = (() => {
       let worst = 0;
       for (const y of s.systems) {
         if (y.fray <= 0) continue;
-        if (World.warded(s, y.id)) { ebb(s, y, 1.2); continue; }
+        if (World.holds(s, y.id)) { ebb(s, y, 1.2); continue; }
         const was = y.fray;
         y.fray = Math.min(100, was + grow);
         if (was < 30 && y.fray >= 30) News.add(s, 'fray', 'bad', 'A nest has formed at ' + y.name + '.', y.id);
@@ -113,7 +113,7 @@ const Fray = (() => {
     }
     if (f.next && s.t >= f.next.at) {
       const y = s.systems[f.next.to], from = s.systems[f.next.from];
-      if (from.fray >= 45 && !World.warded(s, y.id)) {
+      if (from.fray >= 45 && !World.holds(s, y.id)) {
         y.fray = Math.max(y.fray, D.TUNE.fraySeed);
         if (y.known === 0) y.known = 1;
         const d = U.hops(s.systems, [s.home])[y.id];
